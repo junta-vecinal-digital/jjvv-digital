@@ -104,7 +104,7 @@ class SolicitudInsumoController extends Controller
                 }
                 return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', $solicitud->estado === 'entregado' ? 'Préstamo registrado y entregado.' : 'Préstamo registrado y aprobado. Las unidades quedaron reservadas.');
             }
-            return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', 'Solicitud de insumos registrada.');
+            return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', 'La directiva revisará la solicitud y se contactará con usted para coordinar la reserva');
         });
     }
 

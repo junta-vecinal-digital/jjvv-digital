@@ -49,7 +49,7 @@
                         {{ $c->estado === 'solicitado' ? 'Ver PDF de revisión (borrador)' : 'Ver PDF' }}
                     </a>
                     @if ($c->comprobante_path)
-                        <a href="{{ route('admin.certificados.comprobante', $c) }}" target="_blank" class="underline text-brand-600 dark:text-brand-400">Ver comprobante</a>
+                        <a href="{{ route('admin.certificados.comprobante', $c) }}" target="_blank" rel="noopener" class="underline text-brand-600 dark:text-brand-400">Ver comprobante de transacción</a>
                     @endif
                 </div>
             </div>

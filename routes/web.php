@@ -27,6 +27,8 @@ use App\Http\Controllers\SolicitudInsumoController;
 use App\Http\Controllers\PrestamoFinancieroController;
 use App\Http\Controllers\ReporteController;
 use App\Models\HorarioAtencion;
+use App\Models\Noticia;
+use App\Http\Controllers\NoticiaController;
 use App\Models\Socio;
 use App\Models\Certificado;
 use Illuminate\Http\Request;
@@ -34,9 +36,13 @@ use Illuminate\Http\Request;
 // ---------- Público ----------
 Route::get('/', function () {
     return view('welcome', [
+        'noticias' => Noticia::latest('id')->limit(3)->get(),
         'horariosAtencion' => HorarioAtencion::orderBy('dia_semana')->orderBy('hora_inicio')->get()->groupBy('dia_semana'),
     ]);
 });
+
+Route::get('/noticias', [NoticiaController::class, 'index'])->name('noticias.index');
+Route::get('/noticias/{noticia}', [NoticiaController::class, 'show'])->whereNumber('noticia')->name('noticias.show');
 
 // Verificación en línea de certificados (sin cuenta)
 Route::get('/verificar', [VerificacionController::class, 'formulario'])->name('verificar.formulario');
@@ -174,6 +180,9 @@ Route::middleware('auth')->post('/calendario/reservas/{reserva}/cancelar', [Rese
 
 // ---------- Presidente y secretario ----------
 Route::middleware(['auth', 'role:presidente,secretario'])->group(function () {
+
+    Route::get('/gestion/noticias', [NoticiaController::class, 'gestion'])->name('noticias.gestion');
+    Route::post('/gestion/noticias', [NoticiaController::class, 'store'])->name('noticias.store');
 
     // Inventario
     Route::get('/socios/archivo', [SocioController::class, 'index'])->name('socios.archivo');

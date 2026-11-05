@@ -67,6 +67,8 @@
 <x-sidebar-link :href="route('parametros.index')" :active="request()->routeIs('parametros.*')">Parámetros y catálogos</x-sidebar-link>
         @endif
         <p class="ui-menu-label">Consulta y transparencia</p>
+        @if($directiva)<x-sidebar-link :href="route('noticias.gestion')" :active="request()->routeIs('noticias.*')">Noticias</x-sidebar-link>
+@endif
         @if($directiva)<x-sidebar-link :href="route('socios.archivo')" :active="request()->routeIs('socios.archivo') || request('seccion') === 'archivo'">Archivo de socios</x-sidebar-link>
 @endif
         @if(Auth::user()->hasRole('vecino'))<x-sidebar-link :href="route('socios.create')" :active="request()->routeIs('socios.create')">Mi ficha de socio</x-sidebar-link>

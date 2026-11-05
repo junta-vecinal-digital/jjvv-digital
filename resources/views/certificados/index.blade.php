@@ -23,8 +23,8 @@
             <div class="p-4 sm:p-8 ui-panel">
                 <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Nuevo certificado</h3>
 
-                <x-form-wizard :steps="['Datos', 'Destino', 'Aporte']" :fields="[['tipo','nombre_solicitante','rut_solicitante','direccion'],['dirigido_a'],['numero_transaccion']]">
-                    <form novalidate method="POST" action="{{ route('certificados.store') }}" class="mt-6 space-y-6" x-data="{ tipo: @js(old('tipo','socio')), nombre: @js(old('nombre_solicitante',$socio->nombre_completo)), rut: @js(old('rut_solicitante',$socio->rut)), direccion: @js(old('direccion',$socio->direccion)), original: @js(['nombre'=>$socio->nombre_completo,'rut'=>$socio->rut,'direccion'=>$socio->direccion]), aporte: @js(\App\Models\Parametro::entero('certificado_residencia_valor')) }">
+                <x-form-wizard :steps="['Datos', 'Destino', 'Aporte']" :fields="[['tipo','nombre_solicitante','rut_solicitante','direccion'],['dirigido_a'],['numero_transaccion','comprobante']]">
+                    <form novalidate method="POST" action="{{ route('certificados.store') }}" enctype="multipart/form-data" class="mt-6 space-y-6" x-data="{ tipo: @js(old('tipo','socio')), nombre: @js(old('nombre_solicitante',$socio->nombre_completo)), rut: @js(old('rut_solicitante',$socio->rut)), direccion: @js(old('direccion',$socio->direccion)), original: @js(['nombre'=>$socio->nombre_completo,'rut'=>$socio->rut,'direccion'=>$socio->direccion]), aporte: @js(\App\Models\Parametro::entero('certificado_residencia_valor')) }">
                         @csrf
 
 
@@ -69,6 +69,11 @@
                                 <x-input-label for="numero_transaccion" value="Número de transacción del aporte" />
                                 <x-text-input id="numero_transaccion" name="numero_transaccion" type="text" x-bind:required="Number(aporte) > 0" x-bind:disabled="Number(aporte) <= 0" maxlength="50" class="mt-1 block w-full" :value="old('numero_transaccion')" />
                                 <x-input-error :messages="$errors->get('numero_transaccion')" class="mt-2" />
+                                <div class="mt-4">
+                                    <x-input-label for="comprobante" value="Comprobante de transacción (PDF, JPG o PNG, máximo 5 MB)" />
+                                    <x-file-input id="comprobante" name="comprobante" accept=".pdf,.jpg,.jpeg,.png" x-bind:required="Number(aporte) > 0" x-bind:disabled="Number(aporte) <= 0" />
+                                    <x-input-error :messages="$errors->get('comprobante')" class="mt-2" />
+                                </div>
                             </div>
 
                         </fieldset></x-form-step>
@@ -83,7 +88,7 @@
             @forelse($certificados as $c)<x-record-row :id="'personal_'.$c->id" :columns="4"><x-slot name="summary"><td><strong>{{ $c->etiquetaTipo() }}</strong><span class="ui-sub">{{ $c->created_at->format('d/m/Y') }}</span></td><td>{{ $c->dirigido_a }}</td><td><x-estado-certificado :estado="$c->estado" /></td></x-slot><h2 class="text-xl font-semibold">{{ $c->etiquetaTipo() }}</h2><dl class="ui-meta"><div><dt>Titular</dt><dd>{{ $c->nombre_solicitante }}</dd></div><div><dt>RUT</dt><dd>{{ $c->rut_solicitante }}</dd></div><div><dt>Dirección</dt><dd>{{ $c->direccion }}</dd></div><div><dt>Folio</dt><dd>{{ $c->folio ?? 'Sin folio' }}</dd></div><div><dt>Presentado ante</dt><dd>{{ $c->dirigido_a }}</dd></div><div><dt>Vigencia</dt><dd>{{ $c->fecha_vencimiento?->format('d/m/Y') ?? 'Sin emitir' }}</dd></div></dl>
             @if($c->puedeDescargarse())<a href="{{ route('certificados.descargar',$c) }}" class="ui-button ui-button-primary" style="color: white" target="_blank" rel="noopener">Descargar PDF</a>@if($c->tipo === 'residencia')<p class="text-sm text-gray-500">Disponible hasta {{ $c->descarga_disponible_hasta->format('d/m/Y H:i') }}.</p>@endif
             @elseif($c->tipo === 'residencia' && $c->estado === 'emitido')<p class="ui-notice">{{ $c->descargas->isEmpty() ? 'El plazo de descarga venció. Puedes retirarlo en la sede.' : 'El plazo de descarga venció y existe una descarga registrada. Corresponde solicitar un nuevo certificado.' }}</p>
-            @elseif($c->observaciones)<p class="ui-notice">{{ $c->observaciones }}</p>@else<p>Solicitud pendiente de revisión de antecedentes y del aporte, si corresponde.</p>@endif
+            @elseif($c->observaciones)<p class="ui-notice">{{ $c->observaciones }}</p>@else<p>Solicitud pendiente de revisión de antecedentes y del aporte.</p>@endif
             </x-record-row>@empty<tbody><tr><td colspan="4">Aún no tienes certificados.</td></tr></tbody>@endforelse</table></section>
             @endif
         </div>

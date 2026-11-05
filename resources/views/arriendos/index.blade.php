@@ -16,7 +16,7 @@
     <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
         <x-reservas-tabs active="sede" />
-        @if (session('status'))<p class="ui-notice" role="status">{{ match(session('status')) { 'reserva-creada' => 'Reserva guardada.', 'reserva-cancelada' => 'Reserva cancelada y horario liberado.', 'aporte-definido' => 'Aporte y garantía definidos.', 'comprobante-adjuntado' => 'Número de transacción registrado para revisión.', 'arriendo-confirmado' => 'Reserva confirmada.', default => session('status') } }}</p>@endif
+        @if (session('status'))<p class="ui-notice" role="status">{{ match(session('status')) { 'reserva-creada' => 'Reserva guardada.', 'arriendo-solicitado' => $esDirigente ? 'Reserva guardada.' : 'La directiva revisará la solicitud y se contactará con usted para coordinar la reserva', 'reserva-cancelada' => 'Reserva cancelada y horario liberado.', 'aporte-definido' => 'Aporte y garantía definidos.', 'comprobante-adjuntado' => 'Número de transacción registrado para revisión.', 'arriendo-confirmado' => 'Reserva confirmada.', default => session('status') } }}</p>@endif
         @if ($errors->any())<div role="alert" class="ui-notice text-red-700">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 
         @php($erroresListado = $errors)
@@ -27,7 +27,7 @@
 
             <x-input-error :messages="$errors->get('arriendo')" />
             <x-input-error :messages="$errors->get('reserva')" />
-            <x-form-wizard :steps="['Solicitante', 'Horario', 'Aporte']" :fields="[['solicitante', 'tipo', 'actividad_reserva', 'socio_id', 'grupo_id', 'modalidad_solicitante', 'responsable_nombre', 'responsable_rut', 'responsable_direccion', 'responsable_telefono'], ['fecha', 'hora_inicio', 'hora_fin', 'arriendo', 'reserva'], ['numero_transaccion', 'valor_arriendo', 'garantia_reserva']]">
+            <x-form-wizard :steps="$esDirigente ? ['Solicitante', 'Horario', 'Aporte'] : ['Solicitante', 'Horario']" :fields="[['solicitante', 'tipo', 'actividad_reserva', 'socio_id', 'grupo_id', 'modalidad_solicitante', 'responsable_nombre', 'responsable_rut', 'responsable_direccion', 'responsable_telefono'], ['fecha', 'hora_inicio', 'hora_fin', 'arriendo', 'reserva'], ['numero_transaccion', 'valor_arriendo', 'garantia_reserva']]">
                 <form method="POST" action="{{ route('arriendos.store') }}" novalidate class="space-y-5"
                     x-data="arriendoFormulario(@js($estadoArriendo))">
                     @csrf
@@ -69,8 +69,8 @@
                             </div>
                         </div>
                     </x-form-step>
+                    @if ($esDirigente)
                     <x-form-step number="2">
-                        @if ($esDirigente)
                             <div class="space-y-4" x-data="{ aporte: @js($valorCreacion('valor_arriendo', '0')) }">
                                 <div>
                                     <x-input-label for="valor_arriendo" value="Aporte acordado (CLP)" />
@@ -90,10 +90,11 @@
                                     <x-input-error :messages="$errors->get('numero_transaccion')" />
                                 </div>
                             </div>
-                        @else
-                            <p>La directiva establecerá un valor para la reserva</p>
-                        @endif
                     </x-form-step>
+                    @endif
+                    @unless($esDirigente)
+                        <p x-cloak x-show="paso === pasos.length - 1" class="ui-notice">La directiva revisará la solicitud y se contactará con usted para coordinar la reserva</p>
+                    @endunless
                     <x-wizard-actions :cancel="route($esDirigente ? 'reservas.index' : 'arriendos.index')" />
                 </form>
             </x-form-wizard>

@@ -92,6 +92,9 @@
                         @endif
                         <button type="button" class="ui-button ui-button-secondary" @click="lineas.push({ item_inventario_id: '', cantidad: 1 })" :disabled="lineas.length >= 100">Agregar otro insumo</button>
                     </x-form-step>
+                    @unless($gestion)
+                        <p x-cloak x-show="paso === pasos.length - 1" class="ui-notice">La directiva revisará la solicitud y se contactará con usted para coordinar la reserva</p>
+                    @endunless
                     <x-wizard-actions :cancel="route('insumos.index')" />
                 </form>
             </x-form-wizard>
