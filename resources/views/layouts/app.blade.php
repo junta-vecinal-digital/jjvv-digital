@@ -7,7 +7,7 @@
         <title>JJVV Digital</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="app-shell antialiased">
+    <body class="app-shell antialiased {{ request()->routeIs('calendario.*') ? 'calendar-page' : '' }}">
         <div x-data="appShell" @keydown.escape.window="sidebarOpen = false" class="min-h-screen">
             @include('layouts.navigation')
             <div class="min-w-0 xl:ml-[220px]">
@@ -22,7 +22,7 @@
                 </header>
                 @include('layouts.ubicacion')
                 @isset($header)
-                    <div class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">{{ $header }}</div>
+                    <div class="ui-page-header mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">{{ $header }}</div>
                 @endisset
                 <main id="main-content" class="app-content">
                     @if (Auth::user()->esDirigente() && ! Auth::user()->esSocioActivo())

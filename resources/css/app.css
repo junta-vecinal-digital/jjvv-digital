@@ -8,14 +8,20 @@
 
 /* TailAdmin: colores y navegación adaptados. Véase THIRD_PARTY_NOTICES.md. */
 @theme {
-    --color-brand-50: #e8f1ed;
-    --color-brand-400: #629c87;
-    --color-brand-500: #286456;
-    --color-brand-600: #205346;
-    --color-gray-100: #eef1f4;
-    --color-gray-200: #d9dfe6;
-    --color-gray-500: #596675;
-    --color-gray-900: #202b38;
+    --color-brand-50: #e9f1ec;
+    --color-brand-400: #729984;
+    --color-brand-500: #245b49;
+    --color-brand-600: #194535;
+    --color-gray-50: #f6f8f3;
+    --color-gray-100: #e9ede6;
+    --color-gray-200: #d5dad5;
+    --color-gray-300: #aeb9af;
+    --color-gray-400: #68716a;
+    --color-gray-500: #58615b;
+    --color-gray-600: #4d5850;
+    --color-gray-700: #38473c;
+    --color-gray-800: #35463a;
+    --color-gray-900: #202722;
 }
 
 @layer base {
@@ -33,7 +39,7 @@
 }
 
 @utility menu-item {
-    @apply relative flex w-full items-center gap-3 rounded-md border-l-3 border-transparent px-3 py-2.5 text-sm font-medium transition-colors;
+    @apply relative flex w-full items-center gap-3 rounded-md border-l-3 border-transparent px-3 py-2.5 text-sm font-medium leading-6 transition-colors;
 }
 
 @utility menu-item-active {
@@ -49,7 +55,7 @@
 }
 
 @utility ui-button {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[42px] items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility ui-button-primary {
@@ -61,7 +67,11 @@
 }
 
 @utility ui-button-danger {
-    @apply border-transparent bg-red-600 text-white hover:bg-red-700;
+    border-color: #c99a95;
+    background: #fff;
+    color: #8c302b;
+
+    &:hover { background: #f8e7e4; }
 }
 
 @utility ui-input {
@@ -89,7 +99,7 @@
 }
 
 @utility ui-link {
-    @apply inline-flex items-center gap-2 rounded-sm py-1 text-sm font-medium text-brand-600 hover:underline;
+    @apply inline-flex items-center gap-2 rounded-sm py-1 text-[13px] font-semibold text-brand-500 underline underline-offset-4;
 }
 
 @utility ui-notice {
@@ -97,14 +107,14 @@
 }
 
 @utility ui-tabs {
-    @apply flex flex-wrap gap-x-6 gap-y-2 border-b border-gray-200;
+    @apply mb-6 flex flex-wrap gap-x-6 gap-y-2 border-b border-gray-200;
 
     & a {
-        @apply border-b-2 border-transparent px-0 py-3 text-sm font-medium text-gray-500;
+        @apply border-b-3 border-transparent px-0 py-3 text-sm font-medium text-gray-500;
     }
 
     & a[aria-current='page'] {
-        @apply border-brand-500 text-brand-600;
+        @apply border-brand-500 font-semibold text-brand-600;
     }
 }
 
@@ -112,20 +122,22 @@
     @apply grid gap-x-6 gap-y-5 sm:grid-cols-2;
 
     & dt { @apply text-xs text-gray-500; }
-    & dd { @apply mt-1 text-sm; }
+    & dd { @apply mt-1 text-sm font-medium leading-6; }
 }
 
 @utility ui-balance {
-    @apply flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gray-100 px-6 py-5;
+    @apply flex flex-wrap items-center justify-between gap-3 rounded-lg border px-6 py-5;
+    background: #e8eee4;
+    border-color: #cbd4c9;
 
     & span { @apply text-sm font-medium text-gray-500; }
-    & strong { @apply text-3xl font-semibold tracking-tight text-gray-900 tabular-nums; }
+    & strong { @apply text-[28px] font-semibold leading-tight tracking-tight text-gray-900 tabular-nums; }
 }
 
 @layer components {
     .ui-page { @apply mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8; }
     .ui-tools { @apply flex flex-wrap items-end gap-4; }
-    .ui-sub { @apply mt-1 block text-xs text-gray-500; }
+    .ui-sub { @apply mt-1 block text-xs leading-5 text-gray-500; }
     .ui-menu-label { @apply px-3 pb-2 pt-6 text-[11px] font-semibold uppercase tracking-wider text-gray-500; }
     .ui-form-grid { @apply grid gap-6 sm:grid-cols-2; }
     .ui-form-grid > p, .ui-form-grid > fieldset { @apply sm:col-span-2; }
@@ -141,27 +153,32 @@
     .app-shell {
         color-scheme: only light;
         font-family: 'Segoe UI', Arial, sans-serif;
-        background: #f4f5f7;
-        color: #202b38;
-        line-height: 1.6;
+        background: #f2f3f0;
+        color: #202722;
+        font-size: 15px;
+        line-height: 1.55;
     }
 
     .app-shell .ui-table th {
-        background: #eef1f4;
-        color: #596675;
+        background: #e9ede6;
+        color: #455247;
         font-size: 0.75rem;
-        padding: 14px 16px;
+        font-weight: 600;
+        letter-spacing: 0.15px;
+        padding: 12px 20px;
     }
 
     .app-shell .ui-table td {
-        padding: 20px 16px;
+        padding: 19px 20px;
+        vertical-align: middle;
+        line-height: 1.55;
         font-variant-numeric: tabular-nums;
     }
 
     .app-shell .ui-table td a { text-decoration: none; }
     .app-shell .ui-table td a:hover { text-decoration: underline; }
-    .app-shell .ui-table .ui-detail-row > td { background: #eef1f4; padding: 20px; }
-    .app-shell .ui-table .ui-detail-row:hover > td { background: #eef1f4; }
+    .app-shell .ui-table .ui-detail-row > td { background: #f6f8f3; padding: 24px; }
+    .app-shell .ui-table .ui-detail-row:hover > td { background: #f6f8f3; }
     .ui-detail-content { @apply min-w-0 rounded-lg border border-gray-200 bg-white p-6; }
     .ui-detail-content > .ui-panel { @apply rounded-none border-0 p-0; }
     .ui-detail-content > .ui-panel + .ui-panel { @apply border-t pt-6; }
@@ -178,6 +195,20 @@
     .app-content {
         min-width: 0;
         overflow-wrap: anywhere;
+    }
+
+    .app-content > :is(.ui-page, .py-6) { padding-top: 28px; padding-bottom: 32px; }
+
+    .ui-detail-content > .ui-panel + .ui-panel { margin-top: 24px; }
+
+    .ui-status { @apply inline-flex items-center rounded px-2 py-1 text-xs font-semibold leading-[18px]; }
+    .ui-status-neutral { background: #edf0eb; color: #455247; }
+    .ui-status-pending { background: #fbefda; color: #805014; }
+    .ui-status-success { background: #e6f0e8; color: #245538; }
+    .ui-status-danger { background: #f8e7e4; color: #8c302b; }
+
+    @media (max-width: 640px) {
+        .app-shell .ui-table td { padding: 16px; }
     }
 
     .app-content .overflow-x-auto {
@@ -221,5 +252,66 @@ select:not([multiple]):not([size]), select:not([multiple])[size='1'] {
     background-position: right 0.75rem center;
 }
 
-#sidebar a.menu-item { font-weight: 700; }
-#sidebar summary.menu-item { font-weight: 400; }
+#sidebar a.menu-item { font-weight: 500; }
+#sidebar :is(a, summary).menu-item-active { font-weight: 600; }
+#sidebar { background: #fafbf8; }
+
+/* La escala común prevalece sobre los tamaños particulares de cada vista. */
+.app-shell:not(.calendar-page) :is(.ui-page-header h1, .ui-page-header h2, .app-content h1) {
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.8px;
+}
+
+.app-shell:not(.calendar-page) .app-content h2 {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.3px;
+}
+
+.app-shell:not(.calendar-page) .app-content h3 {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.app-shell:not(.calendar-page) .app-content strong { font-weight: 600; }
+
+.app-shell:not(.calendar-page) .app-content label:not(.ui-button) {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #38473c;
+}
+
+.app-shell:not(.calendar-page) .app-content :is(input, select, textarea) { font-weight: 400; }
+
+@media (max-width: 640px) {
+    .app-shell:not(.calendar-page) :is(.ui-page-header h1, .ui-page-header h2, .app-content h1) { font-size: 27px; }
+}
+
+/* El calendario conserva su presentación anterior. */
+.app-shell.calendar-page {
+    --color-brand-50: #e8f1ed;
+    --color-brand-400: #629c87;
+    --color-brand-500: #286456;
+    --color-brand-600: #205346;
+    --color-gray-50: #f9fafb;
+    --color-gray-100: #eef1f4;
+    --color-gray-200: #d9dfe6;
+    --color-gray-300: #d1d5dc;
+    --color-gray-400: #99a1af;
+    --color-gray-500: #596675;
+    --color-gray-600: #4a5565;
+    --color-gray-700: #364153;
+    --color-gray-800: #1e2939;
+    --color-gray-900: #202b38;
+    background: #f4f5f7;
+    color: #202b38;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.calendar-page .ui-calendar-event { font-weight: 600; }
