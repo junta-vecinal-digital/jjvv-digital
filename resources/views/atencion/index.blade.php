@@ -1,13 +1,12 @@
 <x-app-layout>
 <x-slot name="header">
-<x-page-heading title="Horarios de atención al público" description="Publica los tramos semanales de ventanilla que se muestran en la portada.">
+<x-page-heading title="Horarios de atención">
 @unless(request('crear'))<a href="{{ route('atencion.index',['crear'=>1]) }}" class="ui-button ui-button-primary">Publicar horario</a>
 @endunless
 </x-page-heading>
 </x-slot>
 <div class="ui-page">
 <x-operation-notice />
-<p class="ui-notice">Estos tramos se repiten cada semana y permiten varios horarios por día. No crean citas de firma ni reservas de sede.</p>
 @if(request('crear'))<section class="ui-panel p-6">
 <x-form-wizard :steps="['Tramo semanal']" :fields="[['dia_semana','hora_inicio','hora_fin']]">
 <form method="POST" action="{{ route('atencion.store') }}" novalidate>

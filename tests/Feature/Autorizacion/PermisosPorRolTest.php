@@ -29,7 +29,7 @@ $modulos = [
     'socios' => 'socios.index',
     'archivo de socios' => 'socios.archivo',
     'certificados (gestión)' => 'admin.certificados.index',
-    'agenda' => 'agenda.index',
+    'atención' => 'atencion.index',
     'auditoría' => 'auditoria.index',
     'finanzas' => 'ingresos.index',
     'parámetros' => 'parametros.index',
@@ -50,9 +50,9 @@ it('limita cada rol a sus módulos', function (string $rol, array $permitidos) u
             : $respuesta->assertForbidden();
     }
 })->with([
-    'administrador' => ['admin', ['usuarios', 'parámetros', 'proyectos']],
-    'presidente' => ['presidente', ['socios', 'archivo de socios', 'certificados (gestión)', 'agenda', 'auditoría', 'finanzas', 'actas', 'proyectos', 'inventario']],
-    'secretario' => ['secretario', ['socios', 'archivo de socios', 'certificados (gestión)', 'agenda', 'actas', 'proyectos', 'inventario']],
+    'administrador' => ['admin', ['usuarios', 'parámetros', 'proyectos', 'auditoría']],
+    'presidente' => ['presidente', ['socios', 'archivo de socios', 'certificados (gestión)', 'atención', 'finanzas', 'actas', 'proyectos', 'inventario']],
+    'secretario' => ['secretario', ['socios', 'archivo de socios', 'certificados (gestión)', 'atención', 'actas', 'proyectos', 'inventario']],
     'tesorero' => ['tesorero', ['finanzas', 'actas', 'proyectos']],
     'vecino' => ['vecino', ['proyectos']],
 ]);

@@ -7,10 +7,9 @@ use App\Models\Ingreso;
 use App\Models\Reserva;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** Presidente y tesorero: registro financiero posterior a la validación del arriendo. */
+/** Presidente y tesorero: resolución de garantías y corrección de ingresos anulados. */
 class ArriendoFinancieroController extends Controller
 {
     public function index()
@@ -21,51 +20,23 @@ class ArriendoFinancieroController extends Controller
         ]);
     }
 
-    public function registrar(Request $request, Reserva $reserva)
+    public function reingresar(Request $request, Reserva $reserva)
     {
-        $datos = $request->validate([
-            'fecha_pago' => ['required', 'date', 'before_or_equal:today'],
-            'medio_pago' => ['required', Rule::in(array_keys(Ingreso::MEDIOS))],
-            'talonario' => ['nullable', 'required_if:medio_pago,efectivo', 'string', 'max:30'],
-        ]);
-
-        return DB::transaction(function () use ($request, $reserva, $datos) {
+        return DB::transaction(function () use ($request, $reserva) {
             DB::table('parametros')->where('clave', 'sede_hora_inicio')->update(['valor' => DB::raw('valor')]);
             $reserva->refresh();
-            abort_unless($reserva->tipo === 'arriendo' && $reserva->validado_en, 422, 'El arriendo debe estar validado.');
-            $ingresoVigente = $reserva->ingresos()->vigentes()->exists();
-            $garantia = $reserva->garantia;
-            $registrarGarantia = $garantia && $garantia->monto > 0 && ! $garantia->registrada_en;
-            if ($reserva->valor_arriendo <= 0 && ! $registrarGarantia) {
-                return back()->withInput()->withErrors(['finanzas' => 'Una reserva gratuita no genera ingresos.']);
+            $original = $reserva->ingresos()->oldest('id')->first();
+            if (! $reserva->validado_en || ! $original || $reserva->ingresos()->vigentes()->exists()) {
+                throw ValidationException::withMessages(['finanzas' => 'Solo puedes reingresar un cobro previamente anulado.']);
             }
-            if ($ingresoVigente && ! $registrarGarantia) {
-                return back()->withInput()->withErrors(['finanzas' => 'Este arriendo ya tiene un ingreso vigente.']);
-            }
-
-            if ($reserva->valor_arriendo > 0 && ! $ingresoVigente) Ingreso::create([
-                'reserva_id' => $reserva->id,
-                'numero_transaccion' => $reserva->numero_transaccion,
-                'concepto' => $reserva->aporte_variable ? 'aporte_reserva' : 'arriendo',
-                'fecha_pago' => $datos['fecha_pago'],
-                'monto' => $reserva->valor_arriendo,
-                'medio_pago' => $datos['medio_pago'],
-                'talonario' => $datos['medio_pago'] === 'efectivo' ? $datos['talonario'] : null,
-                'observaciones' => $reserva->aporte_variable ? 'Aporte por reserva de sede #'.$reserva->id.'.'
-                    : 'Aporte por uso de sede #'.$reserva->id.'. Comprobante compartido con la garantía.',
+            Ingreso::create([
+                'reserva_id' => $reserva->id, 'concepto' => $original->concepto, 'monto' => $original->monto,
+                'fecha_pago' => $original->fecha_pago, 'medio_pago' => $original->medio_pago,
+                'talonario' => $original->talonario, 'numero_transaccion' => $original->numero_transaccion,
+                'comprobante_path' => $original->comprobante_path, 'observaciones' => $original->observaciones,
                 'registrado_por' => $request->user()->id,
             ]);
-            if ($registrarGarantia) {
-                $garantia->update([
-                    'registrada_en' => now(),
-                    'registrada_por' => $request->user()->id,
-                    'fecha_pago' => $datos['fecha_pago'],
-                    'medio_pago' => $datos['medio_pago'],
-                    'talonario' => $datos['medio_pago'] === 'efectivo' ? $datos['talonario'] : null,
-                ]);
-            }
-
-            return back()->with('status', 'arriendo-registrado');
+            return back()->with('status', 'Cobro reingresado.');
         });
     }
 
@@ -92,10 +63,10 @@ class ArriendoFinancieroController extends Controller
             DB::table('parametros')->where('clave', 'sede_hora_inicio')->update(['valor' => DB::raw('valor')]);
             $garantia->refresh();
             $this->validarDevolucionInsumos($garantia, $datos['fecha_resolucion']);
-            if (! $garantia->registrada_en || ! in_array($garantia->estado, ['recibida', 'por_devolver'], true)) {
-                return back()->withInput()->withErrors(['finanzas' => 'La garantía debe estar registrada y pendiente de resolución.']);
+            if (! in_array($garantia->estado, ['recibida', 'por_devolver'], true)) {
+                return back()->withInput()->withErrors(['finanzas' => 'La garantía debe estar recibida y pendiente de resolución.']);
             }
-            if ($datos['fecha_resolucion'] < $garantia->fecha_pago->toDateString()) {
+            if ($datos['fecha_resolucion'] < ($garantia->fecha_pago ?? $garantia->recibida_en)->toDateString()) {
                 return back()->withInput()->withErrors(['fecha_resolucion' => 'La devolución no puede ser anterior al pago.']);
             }
             $garantia->update([
@@ -115,6 +86,7 @@ class ArriendoFinancieroController extends Controller
     {
         $datos = $request->validate([
             'fecha_resolucion' => ['required', 'date', 'before_or_equal:today'],
+            'medio_pago' => $garantia->medio_pago ? ['exclude'] : ['required', \Illuminate\Validation\Rule::in(array_keys(Ingreso::MEDIOS))],
             'monto_retenido' => ['required', 'integer', 'min:1'],
             'motivo_retencion' => ['required', 'string', 'max:500'],
         ]);
@@ -124,7 +96,7 @@ class ArriendoFinancieroController extends Controller
             $garantia->refresh();
             $this->validarDevolucionInsumos($garantia, $datos['fecha_resolucion']);
             if (! $garantia->registrada_en || ! in_array($garantia->estado, ['recibida', 'por_devolver'], true)) {
-                return back()->withInput()->withErrors(['finanzas' => 'La garantía debe estar registrada y pendiente de resolución.']);
+                return back()->withInput()->withErrors(['finanzas' => 'La garantía no está pendiente de resolución.']);
             }
             if ($datos['fecha_resolucion'] < $garantia->fecha_pago->toDateString()) {
                 return back()->withInput()->withErrors(['fecha_resolucion' => 'La resolución no puede ser anterior al pago.']);
@@ -137,6 +109,7 @@ class ArriendoFinancieroController extends Controller
                 'fecha_resolucion' => $datos['fecha_resolucion'],
                 'resuelta_en' => now(),
                 'resuelta_por' => $request->user()->id,
+                'medio_pago' => $garantia->medio_pago ?? $datos['medio_pago'],
                 'monto_retenido' => $datos['monto_retenido'],
                 'monto_devuelto' => $garantia->monto - $datos['monto_retenido'],
                 'motivo_retencion' => $datos['motivo_retencion'],

@@ -12,10 +12,10 @@
 
 | Rol | Acceso |
 | --- | --- |
-| Presidente | Gestión vecinal, finanzas, actas, proyectos, reportes y auditoría. |
-| Secretario | Socios, citas, atención al público, certificados, grupos, calendario, reservas, inventario, solicitudes y préstamos de insumos, y actas. |
+| Presidente | Gestión vecinal, finanzas, actas, proyectos y reportes. |
+| Secretario | Socios, atención al público, certificados, grupos, calendario, reservas, inventario, solicitudes y préstamos de insumos, y actas. |
 | Tesorero | Finanzas, actas y reportes financieros. |
-| Administrador | Usuarios, roles, parámetros y catálogos. Ve nombre, correo y rol; puede dar de baja fichas de dirigentes con motivo y fecha, sin acceso general a fichas, finanzas o actas de directiva. |
+| Administrador | Usuarios, roles, parámetros, catálogos y auditoría. Ve nombre, correo y rol; puede dar de baja fichas de dirigentes con motivo y fecha, sin acceso general a fichas, finanzas o actas de directiva. |
 | Vecino y socio | Registro e inscripción; trámites personales y consultas según el estado de su ficha y los permisos específicos. |
 
 Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigentes necesitan ficha activa para sus trámites personales, conservando los permisos operativos del cargo durante su regularización. Cualquier vecino sin ficha ni cuenta puede solicitar sede o insumos en ventanilla con los antecedentes exigidos. «Presidente o secretario» significa que basta con uno de ellos.
@@ -30,10 +30,10 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 - **RFU-04** El vecino puede corregir y reenviar una solicitud reabierta.
 - **RFU-05** El presidente o secretario puede revisar, aprobar o rechazar solicitudes con motivo.
 - **RFU-06** El presidente o secretario puede reabrir solicitudes rechazadas.
-- **RFU-07** El presidente o secretario puede habilitar horarios de citas de firma.
-- **RFU-08** El vecino aprobado puede agendar una cita para firmar el libro de socios.
-- **RFU-09** El vecino puede cancelar su cita futura.
-- **RFU-10** El presidente o secretario puede liberar citas reservadas y eliminar horarios sin reserva.
+- **RFU-07** [Eliminado; no se gestionan citas para firma del libro.]
+- **RFU-08** El vecino aprobado consulta los horarios de atención y acude a firmar el libro, sin agendar cita. Si no hay horarios, se le indica contactar a directiva@contactojjvv.cl.
+- **RFU-09** [Eliminado; no existen citas de firma que cancelar.]
+- **RFU-10** [Eliminado; no existen bloques de citas de firma que gestionar.]
 - **RFU-11** El presidente o secretario puede activar al socio tras la firma, registrando su fecha de ingreso.
 - **RFU-12** El presidente o secretario puede inscribir en ventanilla con estado por firmar o activo; este último exige fecha de ingreso.
 - **RFU-13** El presidente o secretario puede consultar el carnet y la boleta adjuntos.
@@ -43,40 +43,40 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 
 ### 2. Certificados
 
-- **RFU-17** El socio puede solicitar residencia en línea con destinatario y aporte voluntario, incluido $0; solo el aporte positivo exige respaldo de transferencia.
+- **RFU-17** El socio activo puede solicitar residencia en línea con destinatario, monto fijo de $1.000 y comprobante de transferencia; el monto no es editable.
 - **RFU-18** El socio puede descargar su certificado de residencia durante 5 días desde la emisión; después desaparece el enlace.
-- **RFU-19** El socio puede retirar en sede el certificado no descargado a tiempo. Si ya lo descargó, requiere otra solicitud con aporte voluntario.
+- **RFU-19** El socio puede retirar en sede el certificado no descargado a tiempo. Si ya lo descargó, requiere otra solicitud de residencia con monto fijo de $1.000.
 - **RFU-20** [Eliminado; emisión de certificado de socio en RFU-65].
-- **RFU-21** El no socio puede solicitar residencia en sede acreditando 6 meses de residencia, con aporte voluntario en efectivo o transferencia, incluido $0.
+- **RFU-21** El no socio puede solicitar residencia en sede acreditando 6 meses de residencia, con monto fijo de $1.000 pagado en efectivo o transferencia y opción de adjuntar comprobante.
 - **RFU-22** El presidente o secretario puede verificar carnet, boleta y residencia del no socio, dejando constancia.
-- **RFU-23** El presidente o secretario puede emitir residencia, verificando el aporte únicamente si es positivo.
+- **RFU-23** El presidente o secretario puede emitir residencia tras revisar antecedentes y verificar la recepción del monto correspondiente.
 - **RFU-24** El presidente o secretario puede rechazar solicitudes con motivo.
 - **RFU-25** El presidente o secretario puede anular certificados con motivo.
-- **RFU-26** El presidente o secretario puede registrar la fecha de retiro.
+- **RFU-26** El presidente o secretario puede registrar el retiro en sede; el sistema asigna automáticamente la fecha actual.
 - **RFU-27** El presidente o secretario puede consultar si el socio descargó el certificado.
 - **RFU-28** Cualquier persona puede validar certificados por código, sin cuenta.
 - **RFU-65** El socio activo puede emitir su certificado de socio autónomamente; presidente o secretario puede emitirlo en ventanilla solo para impresión.
 
 ### 3. Grupos y organizaciones
 
-- **RFU-29** El presidente o secretario puede crear y editar grupos y sus horarios de sede.
+- **RFU-29** El presidente o secretario puede crear y editar agrupaciones y sus representantes y contactos. Los horarios fijos de sede no forman parte del módulo.
 - **RFU-30** El presidente o secretario puede registrar y editar representantes con autocompletado desde socios o dirigentes, o datos manuales, sin exigir ficha ni cuenta.
 
 ### 4. Calendario y reservas de sede
 
 - **RFU-31** El socio puede consultar horarios libres u ocupados.
 - **RFU-32** El presidente o secretario puede consultar el detalle de reservas.
-- **RFU-33** El presidente o secretario puede gestionar reservas de grupos, particulares y junta, con o sin aporte, e ingresarlas en ventanilla sin ficha ni cuenta. El calendario permite consultar ocupación.
-- **RFU-34** El presidente o secretario puede editar horarios fijos de grupos y generar sus reservas mensuales.
-- **RFU-35** El socio activo puede solicitar sede en línea y adjuntar el comprobante correspondiente al aporte informado.
-- **RFU-36** El presidente o secretario puede definir aporte voluntario y garantía opcional por reserva, incluidos $0, y verificar su recepción con comprobante total, sin crear aún el ingreso contable.
+- **RFU-33** El presidente o secretario gestiona reservas de sede para particulares, agrupaciones y actividades de la junta. Toda reserva nueva cuesta $40.000 de arriendo más $40.000 de garantía. El calendario conserva la consulta de ocupación.
+- **RFU-34** [Eliminado; no se crean ni editan horarios fijos de agrupaciones ni se generan reservas mensuales desde pautas. Se conservan las reservas ya generadas.]
+- **RFU-35** El socio activo solicita sede en línea con tarifa fija y adjunta el comprobante de $80.000 después de que presidente o secretario apruebe la solicitud.
+- **RFU-36** El presidente o secretario verifica el pago de arriendo y garantía y confirma la reserva; el sistema registra automáticamente $40.000 de ingreso y $40.000 de garantía separada. No hay aprobación contable posterior.
 - **RFU-37** El presidente o secretario puede cancelar reservas y solicitudes pendientes.
 - **RFU-38** El presidente o secretario puede imprimir horarios semanales o mensuales.
-- **RFU-39** Solo el administrador puede configurar horarios, bloques, vigencia y descarga de certificados, plazo de confirmación de sede y catálogos. Aportes y garantías se definen por operación, sin tarifas fijas.
+- **RFU-39** Solo el administrador configura horarios, bloques, vigencia y descarga de certificados, plazo de confirmación de sede y catálogos. Sede cuesta $40.000 de arriendo más $40.000 de garantía y residencia $1.000, sin importes editables. Los montos de insumos se definen por préstamo.
 
 ### 5. Ingresos y egresos
 
-- **RFU-40** El presidente o tesorero puede registrar ingresos con concepto, monto, medio y comprobante, incluidos sede e insumos. Las garantías se separan del ingreso; solo la retención por daños genera ingreso. No se crean ingresos de $0.
+- **RFU-40** Presidente o tesorero registra ingresos manuales de forma inmediata. Certificados de residencia, reservas de sede y préstamos de insumos generan sus ingresos automáticamente al emitir o verificar pago y confirmar la operación, sin aprobación financiera separada. Las garantías no son ingreso; solo las retenciones por daños lo son. No crear ingresos de $0.
 - **RFU-41** El presidente o tesorero puede clasificar cuotas de socios y aportes de grupos como ordinarios o extraordinarios; sede y préstamos usan conceptos propios.
 - **RFU-42** El presidente o tesorero puede gestionar garantías de insumos y sede hasta su resolución: recibida, devuelta, por devolver o retenida por daños.
 - **RFU-43** El presidente o tesorero puede indicar manualmente el monto retenido por daños.
@@ -105,22 +105,22 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 
 ### 9. Reportes
 
-- **RFU-56** El presidente o tesorero puede generar reportes de pagos, egresos y arriendos por período y organización.
-- **RFU-57** El presidente o secretario puede obtener listados de socios en Excel o PDF.
+- **RFU-56** Presidente o tesorero consulta Reportes en Resumen financiero, Garantías y Uso de recursos, filtrando por período y agrupación y descargando PDF con los mismos filtros. Consultar no concede permisos para gestionar operaciones.
+- **RFU-57** Presidente o secretario consulta el padrón activo y un resumen actual de agrupaciones en la pestaña Socios; exporta el padrón filtrado en PDF o Excel, sin datos de contacto. El presidente accede a las cuatro pestañas.
 
 ### 10. Auditoría
 
-- **RFU-58** El presidente puede consultar autor y fecha de cambios en datos de socios.
-- **RFU-59** El presidente puede consultar emisión, descarga, retiro y anulación de certificados.
-- **RFU-60** El presidente puede consultar trazabilidad financiera y garantías, filtrando por fecha, autor y tipo de movimiento.
-- **RFU-61** El presidente puede consultar altas y cambios de rol y correo de usuarios.
+- **RFU-58** El administrador puede consultar autor y fecha de cambios en datos de socios.
+- **RFU-59** El administrador puede consultar emisión, descarga, retiro y anulación de certificados.
+- **RFU-60** El administrador puede consultar trazabilidad financiera y garantías, filtrando por fecha, autor y tipo de movimiento.
+- **RFU-61** El administrador puede consultar altas y cambios de rol y correo de usuarios.
 
 ### 11. Administración, cuenta y atención al público
 
 - **RFU-62** El administrador puede gestionar usuarios y consultar nombre, correo y rol.
 - **RFU-63** El administrador puede gestionar roles.
 - **RFU-64** El vecino puede eliminar su cuenta. Solo un administrador puede eliminar cuentas de dirigentes, conservando ficha e historial; ningún administrador puede eliminar su propia cuenta.
-- **RFU-66** El presidente o secretario puede gestionar horarios públicos semanales, con varios tramos diarios, visibles en portada e independientes de las citas de firma.
+- **RFU-66** Presidente o secretario gestiona horarios públicos semanales, con varios tramos diarios, visibles en portada y en la ficha por firmar. Sin horarios, informar directiva@contactojjvv.cl. No existe agenda de firma.
 
 ## Requisitos funcionales de sistema (RFS)
 
@@ -132,10 +132,10 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 - **RFS-04** Manejar fichas pendientes, por firmar, activas, rechazadas e inactivas.
 - **RFS-05** Exigir motivo de rechazo y mostrarlo al vecino.
 - **RFS-06** Permitir a presidente o secretario reabrir rechazos como pendientes para corregir y reenviar.
-- **RFS-07** Presidente/secretario crea citas de 15, 20, 30, 45 o 60 minutos hasta 6 meses adelante; fichas por firmar ven los próximos 30 días.
-- **RFS-08** Permitir una cita por vecino aprobado y bloquear el horario para otros.
-- **RFS-09** Permitir cancelar citas futuras y liberar el bloque.
-- **RFS-10** Permitir a presidente o secretario liberar citas reservadas y eliminar bloques sin reserva.
+- **RFS-07** [Eliminado; no crear ni ofrecer citas para firma del libro. Conservar los registros históricos existentes.]
+- **RFS-08** La ficha por firmar muestra los horarios de atención publicados. Si no hay horarios, indica contactar a directiva@contactojjvv.cl. No exige una cita para confirmar la firma.
+- **RFS-09** [Eliminado; no reservar ni cancelar citas de firma.]
+- **RFS-10** [Eliminado; no gestionar bloques de agenda de firma.]
 - **RFS-11** Permitir a presidente o secretario activar la ficha tras la firma, con fecha de ingreso.
 - **RFS-12** Registrar socios en ventanilla sin cuenta, por firmar o activos con fecha de ingreso; correo y adjuntos opcionales, RUT y 6 meses de residencia validados.
 - **RFS-13** Permitir a presidente o secretario consultar carnet y boleta adjuntos.
@@ -144,34 +144,34 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 - **RFS-16** Permitir baja con motivo y fecha y reactivación de socios no dirigentes; reservar al administrador la baja de dirigentes desde Usuarios, incluida la prohibición de autobaja para presidente y secretario.
 - **RFS-17** Retirar accesos de socio al darlo de baja, conservando permisos de cargo; exigir ficha activa también a dirigentes para solicitudes personales de insumos.
 - **RFS-18** Registrar autor, fecha y dato modificado en cambios de socios.
-- **RFS-102** Exigir a dirigentes ficha y antecedentes validados como a los demás socios, reutilizando registros. Permitir regularizar inscripción y cita sin perder permisos de cargo; otro presidente o secretario resolverá la inscripción, sin autoaprobación, activación automática ni duplicados.
+- **RFS-102** Exigir a dirigentes ficha y antecedentes validados como a los demás socios, reutilizando registros. Permitir regularizar inscripción y firma presencial sin perder permisos de cargo; otro presidente o secretario resolverá la inscripción, sin autoaprobación, activación automática ni duplicados.
 
 ### 2. Certificados
 
-- **RFS-19** Solicitar residencia en línea con ficha activa, destinatario y aporte voluntario ≥ $0; Parámetros solo sugiere el importe. Guardar el elegido; si es positivo exigir comprobante y número de transferencia, y con $0 no exigir respaldo ni crear ingreso.
+- **RFS-19** Solicitar residencia en línea con ficha activa, destinatario y monto fijo de $1.000 establecido en servidor, sin campo editable ni parámetro configurable. Exigir número de transferencia y comprobante privado PDF/JPG/PNG de hasta 5 MB. Conservar importes de solicitudes históricas.
 - **RFS-20** Limitar a 3 solicitudes pendientes por usuario.
-- **RFS-21** Permitir a presidente o secretario emitir tras revisar documentos y verificar únicamente aportes positivos; admitir emisión sin aporte.
+- **RFS-21** Permitir a presidente o secretario emitir tras revisar documentos y verificar la recepción del monto guardado en la solicitud, conservando condiciones históricas.
 - **RFS-22** Permitir a presidente o secretario rechazar solicitudes con motivo obligatorio.
 - **RFS-23** Permitir a presidente o secretario anular certificados con motivo obligatorio.
 - **RFS-24** Habilitar descarga por 5 días desde emisión, configurables, y retirar el enlace al vencer.
 - **RFS-25** Registrar fecha/hora de cada descarga de residencia y mostrarla a presidente/secretario; excluir descargas de certificado de socio del registro y auditoría.
-- **RFS-26** Permitir retiro del certificado no descargado a tiempo sin ampliar vigencia; si fue descargado, exigir nueva solicitud con aporte voluntario.
-- **RFS-27** Permitir a presidente o secretario emitir residencia al no socio verificando carnet, boleta y 6 meses de residencia; registrar datos, destinatario y aporte, incluido $0. Solo un aporte positivo exige recepción verificada y talonario/transacción.
+- **RFS-26** Permitir retiro del certificado de residencia emitido, no descargado y cuyo plazo de descarga terminó, sin ampliar vigencia. Si fue descargado, exigir nueva solicitud con monto fijo de $1.000.
+- **RFS-27** Permitir a presidente o secretario emitir residencia al no socio verificando carnet, boleta y 6 meses de residencia; registrar datos, destinatario y monto fijo de $1.000 establecido por servidor. Verificar recepción y talonario o transacción, con adjunto opcional de comprobante privado PDF/JPG/PNG de hasta 5 MB en ventanilla.
 - **RFS-28** Asignar folio único correlativo anual AAAA-NNNN al emitir, sin consumir folios en rechazos.
 - **RFS-29** Asignar código aleatorio de validación pública distinto del folio.
 - **RFS-30** Guardar solicitante, fechas, folio, código, destinatario y copia del nombre/cargo del otorgante al emitir; conservarlos en el PDF pese a cambios de cuenta. Mantener históricos sin identidad registrada e informar su ausencia sin inventarla.
 - **RFS-31** Fijar emisión y caducidad al emitir, con vigencia configurable de 90 días, sin alterarla por descarga o retiro.
-- **RFS-32** Registrar la fecha de retiro.
+- **RFS-32** Registrar el retiro en sede con fecha actual automática, sin ingreso manual, sin duplicar retiros y solo si no hay descargas y el plazo de descarga terminó.
 - **RFS-33** [Eliminado; consultar RFS-90].
 - **RFS-34** [Eliminado; consultar RFS-90].
 - **RFS-35** Validar públicamente autenticidad y estado vigente/vencido/anulado por código, sin sesión, con datos mínimos, RUT enmascarado y límite de consultas por minuto.
-- **RFS-36** Generar PDF con marca de borrador hasta la emisión.
+- **RFS-36** No generar ni permitir descargar PDF borradores de solicitudes pendientes o rechazadas. El PDF corresponde únicamente a certificados emitidos o anulados.
 - **RFS-37** Al emitir residencia, registrar automáticamente el aporte positivo guardado como ingreso de certificados, sin permiso financiero del emisor ni recalcular desde Parámetros. No crear ingresos de $0.
 - **RFS-90** Emitir certificado de socio inmediatamente desde cuenta con ficha activa y presidente vigente como otorgante; en ventanilla, presidente/secretario lo emitirá solo para impresión, sin descargas personales. Residencia conserva revisión documental y verificación solo de aportes positivos.
 
 ### 3. Grupos y organizaciones
 
-- **RFS-38** Crear y editar grupos con nombre y horarios de sede.
+- **RFS-38** Crear y editar agrupaciones con nombre, representante y contacto, sin gestión de horarios fijos.
 - **RFS-39** Asignar un representante vigente por grupo, sin ficha ni cuenta obligatorias, con autocompletado o ingreso manual y RUT válido obligatorio. Conservar históricos sin RUT y exigir completarlo al volver a operar.
 - **RFS-40** Copiar nombre, correo, teléfono y dirección del representante al grupo y permitir editarlos sin cambiar su ficha.
 - **RFS-41** Conservar representantes dados de baja como socios; retirarlos o reemplazarlos solo por acción explícita.
@@ -181,37 +181,37 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 ### 4. Calendario y reservas de sede
 
 - **RFS-43** Mostrar ocupación en el calendario y gestionar reservas por separado en Reservas, con apartado de insumos.
-- **RFS-44** Registrar día, hora, actividad, solicitante y autor; derivar el motivo de la actividad. Administrador gestiona catálogo conservando nombres históricos; reservas privadas sin ficha solo en ventanilla. Aplicar catálogo inicial de RFS-106 y aporte $0 a actividades adicionales.
+- **RFS-44** Registrar día, hora, actividad, solicitante y autor; derivar el motivo de la actividad y conservar los nombres históricos del catálogo. Toda reserva nueva de sede tiene tarifa fija de $40.000 de arriendo y $40.000 de garantía, incluidas agrupaciones y actividades de la junta.
 - **RFS-45** Limitar reservas al horario de sede y bloques configurables, por defecto 09:00–22:00 y 1 hora.
 - **RFS-46** Rechazar reservas superpuestas.
-- **RFS-47** Generar mensualmente, por presidente o secretario, las reservas recurrentes de grupos con confirmación automática.
-- **RFS-48** Impedir arriendos superpuestos con horarios fijos de grupos.
-- **RFS-49** Permitir a presidente o secretario editar horarios fijos de grupos.
-- **RFS-50** Admitir sede en línea para socios activos, incluidos dirigentes, y en ventanilla sin ficha/cuenta con nombre, RUT válido, domicilio y teléfono. Presidente/secretario define aporte y garantía opcional; total positivo exige comprobante de ambos, adjuntado por titular en línea o directiva en ventanilla; total $0 no exige respaldo. Separar garantía del ingreso.
-- **RFS-51** Mantener pendientes y bloquear horarios de solicitudes con aporte o garantía hasta confirmación; conservar registro directo gratuito y reservas recurrentes.
+- **RFS-47** [Eliminado; no generar nuevas reservas mensuales desde horarios fijos. Conservar las reservas e historial existentes.]
+- **RFS-48** Los horarios fijos históricos dejan de bloquear disponibilidad por sí mismos. Las reservas existentes pendientes o confirmadas siguen ocupando el horario según sus estados.
+- **RFS-49** [Eliminado; no crear, editar ni eliminar horarios fijos desde la aplicación. Conservar sus datos históricos sin borrar reservas.]
+- **RFS-50** Admitir sede en línea con ficha activa y en ventanilla sin ficha/cuenta con los datos exigidos. Fijar en servidor $40.000 de arriendo y $40.000 de garantía, sin campos editables. Presidente/secretario aprueba la solicitud para habilitar al titular online un comprobante privado PDF/JPG/PNG de hasta 5 MB. En ventanilla puede adjuntarse al crear o después. Exigir respaldo del total antes de verificar pago y confirmar.
+- **RFS-51** Las solicitudes pendientes bloquean horarios hasta confirmación o vencimiento. Aprobar la solicitud habilita el comprobante, pero no genera ingresos ni confirma el pago. No crear nuevas reservas gratuitas de sede.
 - **RFS-52** Liberar automáticamente solicitudes pendientes no confirmadas en 48 horas, configurables, además de permitir cancelación manual.
-- **RFS-53** Presidente/secretario confirma verificando importes positivos con comprobante total; ambos $0 permiten confirmar sin respaldo. Confirmar no crea ingresos ni depende del registro financiero posterior.
+- **RFS-53** Presidente/secretario verifica arriendo y garantía y confirma con respaldo de $80.000. Dentro de la misma transacción registrar $40.000 como ingreso de arriendo y $40.000 como garantía recibida y registrada, sin una segunda aprobación y sin duplicar movimientos.
 - **RFS-54** Cancelar reservas liberando el horario y dejar garantías recibidas por devolver, conservando su resolución financiera.
 - **RFS-55** Mostrar a socios solo ocupación libre u ocupada.
 - **RFS-56** Mostrar detalles de reservas a presidente y secretario.
 - **RFS-57** Permitir a presidente o secretario imprimir horarios semanales y mensuales.
-- **RFS-106** Iniciar actividades con Actividad de la junta, comunitaria, de agrupación, privada y Taller, sin «Reserva de sede». Habilitar «En representación de» solo para actividad de agrupación, mostrando grupos y limpiando el vínculo al cambiar. En línea exigir ficha activa y representación del grupo elegido; conservar catálogo administrable, históricos y actividades adicionales gratuitas.
+- **RFS-106** Iniciar actividades con Actividad de la junta, comunitaria, de agrupación, privada y Taller, sin «Reserva de sede». Habilitar «En representación de» solo para actividad de agrupación, mostrando grupos y limpiando el vínculo al cambiar. En línea exigir ficha activa y representación del grupo elegido; conservar catálogo administrable, históricos y tarifa fija en todas las actividades de sede.
 
 ### 5. Ingresos, egresos y garantías
 
 - **RFS-58** Registrar concepto, fecha de pago, monto, medio efectivo/transferencia, autor y comprobante; conceptos: sede, insumos, cuotas, grupos, certificados y otros. Conservar conceptos históricos sin reclasificación automática.
 - **RFS-59** Exigir talonario en efectivo y archivo o número de transacción en transferencias. Permitir respaldo manual PDF/JPG/PNG de hasta 5 MB, privado para presidente/tesorero y conservado tras anulación.
 - **RFS-60** Clasificar cuotas de socios y aportes de grupos como ordinarios/extraordinarios, sin asociarlos a proyectos; sede e insumos usan conceptos propios sin esa clasificación.
-- **RFS-61** Presidente/secretario define aporte voluntario y garantía opcional de sede por operación, ambos desde $0, sin tarifas fijas; separar garantía del ingreso y conservar condiciones históricas.
+- **RFS-61** Todas las reservas nuevas de sede cuestan $40.000 de arriendo y $40.000 de garantía, sin selección manual ni parámetro configurable. Separar garantía del ingreso y conservar los importes y condiciones históricos sin recalcularlos.
 - **RFS-62** Gestionar garantías de sede e insumos, nuevas o históricas, fuera de ingresos: recibida, devuelta, por devolver o retenida por daños.
 - **RFS-63** Convertir en ingreso solo la retención por daños indicada manualmente, sin superar lo recibido; admitir retención parcial y devolución restante juntas, con montos, fecha, motivo y autor.
-- **RFS-64** Permitir a presidente/tesorero registrar aportes de sede y cobros de insumos vinculados a la operación; registrar garantías aparte, sin ingresos de $0 y conservando trazabilidad histórica.
+- **RFS-64** Registrar automáticamente ingresos vinculados de sede e insumos al verificar pago y confirmar la operación, con sus garantías aparte, sin ingresos de $0 ni aprobación contable adicional. Presidente/tesorero consulta y puede anular con motivo o reingresar cobros anulados sin repetir garantías.
 - **RFS-65** Registrar egresos de servicios y mantención con fecha, transacción, comprobante y persona que pagó.
 - **RFS-66** Devolver cuotas con motivo obligatorio y descontarlas de caja.
 - **RFS-67** Impedir borrar movimientos y permitir solo anulación con motivo.
 - **RFS-68** Calcular saldo desde ingresos, egresos y devoluciones.
-- **RFS-104** Presentar importes recibidos de certificados, sede, préstamos, socios y grupos como aportes voluntarios comunitarios; identificar garantías como devolvibles y egresos como gastos, sin reclasificar ni recalcular históricos.
-- **RFS-108** Mostrar a presidente/tesorero Ingresos por aprobar dentro de Ingresos, con reservas previamente validadas, incluso canceladas, y préstamos aprobados, entregados o devueltos con importes pendientes. Consultar identidad, importes y respaldo/recepción y registrar desde filas desplegables aporte positivo y garantía separada; excluir ambos $0 y operaciones registradas, admitir reingreso de aportes anulados sin duplicar garantías. Resolver garantías en Finanzas.
+- **RFS-104** Presentar importes recibidos de certificados, sede, préstamos, socios y grupos como montos comunitarios; identificar garantías como devolvibles y egresos como gastos, sin reclasificar ni recalcular históricos.
+- **RFS-108** Los ingresos manuales ingresan a caja al registrarse. Al emitir residencia o verificar pago y confirmar sede/insumos, registrar automáticamente el ingreso positivo y la garantía separada en la misma transacción y sin duplicados. Eliminar la aprobación contable y su bandeja. Mantener anulación con motivo, reingreso explícito de cobros anulados sin duplicar garantía y resolución de garantías en Finanzas.
 
 ### 6. Inventario y préstamos de insumos
 
@@ -241,25 +241,25 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 
 ### 9. Reportes
 
-- **RFS-79** Generar reportes de pagos, egresos y arriendos por período y organización para presidente/tesorero.
-- **RFS-80** Generar listados de socios en Excel/PDF para presidente/secretario.
+- **RFS-79** Reportes para presidente/tesorero con Resumen financiero (saldo inicial, ingresos, egresos, cuotas devueltas, resultado, saldo final y desglose por concepto), Garantías (recibidas, devueltas y retenidas en el período y en custodia al cierre, separadas de caja) y Uso de recursos (sede por fecha de uso e insumos por fecha de solicitud, con estados actuales). Conservar período y agrupación al cambiar entre estas pestañas y usar exactamente los mismos datos y filtros en PDF. Excluir movimientos anulados según su estado vigente; no inferir agrupaciones por nombres o conceptos, ni inventar fechas o montos históricos. Los saldos filtrados no representan la caja completa. No ampliar permisos operativos.
+- **RFS-80** Pestaña Socios para presidente/secretario: total actual de socios activos, agrupaciones registradas y representantes vigentes, padrón activo con búsqueda por nombre/RUT y descarga PDF/Excel de todos los resultados filtrados, sin contactos. El resumen de agrupaciones es independiente de la búsqueda. Tesorero no accede a datos ni exportaciones del padrón. Secretario solo accede a esta pestaña de Reportes.
 
 ### 10. Roles, cuenta, auditoría y parámetros
 
-- **RFS-81** Aplicar los permisos de la tabla inicial; reservar usuarios, roles, parámetros y catálogos al administrador y auditoría al presidente. Solicitudes personales de dirigentes no conceden gestión de inventario ni préstamos ajenos al tesorero; administrador solo puede operar fichas para baja de dirigentes.
+- **RFS-81** Aplicar los permisos de la tabla inicial; reservar usuarios, roles, parámetros y catálogos al administrador y auditoría al administrador. Solicitudes personales de dirigentes no conceden gestión de inventario ni préstamos ajenos al tesorero; administrador solo puede operar fichas para baja de dirigentes.
 - **RFS-82** Autorizar trámites de socio por ficha activa, no por rol; exigirla también a dirigentes para residencia, sede e insumos, conservando permisos operativos del cargo.
 - **RFS-83** Reservar usuarios, roles y parámetros al administrador, con acceso a nombre/correo/rol pero no a fichas, finanzas ni actas de directiva, salvo baja de dirigente con motivo y fecha.
 - **RFS-84** Impedir que el administrador cambie su propio rol.
 - **RFS-85** Auditar fecha, autor, cambios e IP en socios, certificados, usuarios, finanzas y cuotas devueltas; incluir descargas de residencia y excluir las de certificado de socio.
 - **RFS-86** Impedir editar o eliminar trazabilidad.
-- **RFS-87** Reservar consulta de auditoría al presidente con filtros por fecha, autor y tipo socio/certificado/usuario/finanzas.
-- **RFS-88** Reservar al administrador horario de sede, bloques, vigencia/descarga de certificados, plazo de confirmación y catálogos. No fijar tarifas de sede ni precios unitarios: presidente/secretario define aportes y garantías por operación.
+- **RFS-87** Reservar consulta de auditoría al administrador con filtros por fecha, autor y tipo socio/certificado/usuario/finanzas.
+- **RFS-88** Reservar al administrador horarios de sede, bloques, vigencia/descarga de certificados, plazo de confirmación y catálogos. Mantener residencia fija en $1.000 y sede en $40.000 de arriendo más $40.000 de garantía. Presidente/secretario define los montos y garantías de insumos por préstamo.
 - **RFS-89** Permitir al vecino eliminar su cuenta y al administrador otras cuentas, conservando fichas e historial sin vínculo al usuario. Prohibir autoeliminación a dirigentes y administradores.
-- **RFS-91** Presidente/secretario define atención pública semanal con varios tramos por día, visible en portada; citas independientes en horarios permitidos. Al aprobar documentos recordar liberar citas, sin crearlas ni restringirlas a la atención.
+- **RFS-91** Presidente/secretario publica atención semanal con varios tramos diarios, visible en portada y ficha por firmar. Sustituir toda referencia a citas por atención presencial y, si no hay horarios, el correo directiva@contactojjvv.cl. Presidente/secretario confirma la firma y activa al socio sin agendamiento.
 
 ### 11. Navegación, presentación y conservación histórica
 
-- **RFS-92** Reservas con pestañas de sede e insumos; Inventario separado con Registrar insumo/Historial de préstamos. Finanzas con Ingresos y egresos, pendientes dentro de Ingresos y Registro garantías conjunto; conservar atención, Mi cuenta y auditoría al final.
+- **RFS-92** Navegación por Atención a vecinos (Socios y agrupaciones, Certificados, Reservas y Calendario, este último debajo de Reservas), Gestión directiva (Inventario, Ingresos y egresos, Reportes) e Informaciones (Horarios de atención, Noticias y Actas), según permisos. Socios y agrupaciones integra Pendientes, Activos, Archivo y Agrupaciones. Noticias integra Noticias y Proyectos sin cambiar el nombre del módulo. Finanzas integra Ingresos, Egresos y Garantías, sin aprobación contable ni bandeja de ingresos por aprobar. Horarios no incluye agenda. Conservar diseño del Calendario. Mantener Inventario con Existencias e Historial; nombre de sesión con Mi perfil y Cerrar sesión; ficha y certificados dentro del perfil; JJVV Digital enlaza a portada; Auditoría exclusiva del administrador.
 - **RFS-93** Colocar el control mostrar/ocultar contraseña junto al campo en la edición administrativa de usuarios.
 - **RFS-100** Conservar reservas, pagos, garantías, préstamos y proyectos históricos sin borrar ni recalcular montos, autores o condiciones. Mantener resolución de garantías de sede e historial anterior, sin habilitar nuevas operaciones contrarias a reglas vigentes.
 - **RFS-103** Permitir elegir mes/año y mostrar dd/mm/aaaa independientemente del navegador; separar texto y flecha en desplegables, usar identidad JJVV Digital en acceso, destacar verificación pública y ocultar filtros de proyectos.

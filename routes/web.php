@@ -3,7 +3,6 @@
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CertificadoAdminController;
 use App\Http\Controllers\CertificadoController;
-use App\Http\Controllers\CitaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SocioController;
 use App\Http\Controllers\UsuarioController;
@@ -15,7 +14,6 @@ use App\Http\Controllers\EgresoController;
 use App\Http\Controllers\GrupoController;
 use App\Http\Controllers\DevolucionController;
 use App\Http\Controllers\ReservaController;
-use App\Http\Controllers\HorarioFijoController;
 use App\Http\Controllers\ArriendoController;
 use App\Http\Controllers\ArriendoFinancieroController;
 use App\Http\Controllers\HorarioAtencionController;
@@ -84,6 +82,8 @@ Route::middleware('auth')->prefix('proyectos')->name('proyectos.')->group(functi
     });
 });
 
+Route::middleware('auth')->get('/informaciones/noticias', [NoticiaController::class, 'panel'])->name('noticias.panel');
+
 // ---------- Vecino ----------
 Route::middleware(['auth', 'role:vecino,presidente,secretario,tesorero'])->group(function () {
 
@@ -92,11 +92,8 @@ Route::middleware(['auth', 'role:vecino,presidente,secretario,tesorero'])->group
     Route::post('/socios/solicitud', [SocioController::class, 'store'])->name('socios.store');
     Route::put('/socios/solicitud', [SocioController::class, 'reenviar'])->name('socios.reenviar');
 
-    // Reserva de hora para firmar el libro
+    // Antecedentes de la ficha personal
     Route::get('/mi-ficha/documentos/{tipo}', [SocioController::class, 'documentoPropio'])->name('socios.documento-propio');
-    Route::get('/mi-cita', [CitaController::class, 'index'])->name('citas.index');
-    Route::post('/mi-cita/{cita}', [CitaController::class, 'reservar'])->name('citas.reservar');
-    Route::delete('/mi-cita', [CitaController::class, 'cancelar'])->name('citas.cancelar');
 
 });
 
@@ -110,6 +107,10 @@ Route::middleware(['auth', 'role:vecino,presidente,secretario,tesorero'])->group
 
 Route::middleware(['auth', 'role:presidente,secretario,tesorero'])->get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
 Route::middleware(['auth', 'role:presidente,tesorero'])->group(function () {
+    Route::get('/reportes/garantias', [ReporteController::class, 'garantias'])->name('reportes.garantias');
+    Route::get('/reportes/garantias/pdf', [ReporteController::class, 'garantiasPdf'])->name('reportes.garantias.pdf');
+    Route::get('/reportes/recursos', [ReporteController::class, 'recursos'])->name('reportes.recursos');
+    Route::get('/reportes/recursos/pdf', [ReporteController::class, 'recursosPdf'])->name('reportes.recursos.pdf');
     Route::get('/reportes/finanzas', [ReporteController::class, 'financieros'])->name('reportes.financieros');
     Route::get('/reportes/finanzas/pdf', [ReporteController::class, 'financierosPdf'])->name('reportes.financieros.pdf');
 });
@@ -121,16 +122,13 @@ Route::middleware(['auth', 'role:presidente,secretario'])->group(function () {
 
 // ---------- Finanzas: presidente y tesorero ----------
 Route::middleware(['auth', 'role:presidente,tesorero'])->group(function () {
-    Route::post('/ingresos/certificados/{certificado}', [IngresoController::class, 'registrarCertificado'])->whereNumber('certificado')->name('ingresos.certificados.registrar');
     Route::get('/ingresos/certificados/{certificado}/comprobante', [IngresoController::class, 'comprobanteCertificado'])->whereNumber('certificado')->name('ingresos.certificados.comprobante');
-    Route::get('/finanzas/pendientes', [\App\Http\Controllers\IngresoPendienteController::class, 'index'])->name('finanzas.pendientes.index');
     Route::get('/finanzas/insumos', [PrestamoFinancieroController::class, 'index'])->name('finanzas.insumos.index');
     Route::get('/finanzas/insumos/{solicitud}', [PrestamoFinancieroController::class, 'show'])->whereNumber('solicitud')->name('finanzas.insumos.show');
-    Route::post('/finanzas/insumos/{solicitud}/registrar', [PrestamoFinancieroController::class, 'registrar'])->whereNumber('solicitud')->name('finanzas.insumos.registrar');
     Route::post('/finanzas/insumos/{solicitud}/reingresar', [PrestamoFinancieroController::class, 'reingresar'])->whereNumber('solicitud')->name('finanzas.insumos.reingresar');
     Route::get('/finanzas/insumos/{solicitud}/comprobante', [PrestamoFinancieroController::class, 'comprobante'])->whereNumber('solicitud')->name('finanzas.insumos.comprobante');
     Route::get('/finanzas/arriendos', [ArriendoFinancieroController::class, 'index'])->name('finanzas.arriendos.index');
-    Route::post('/finanzas/arriendos/{reserva}/registrar', [ArriendoFinancieroController::class, 'registrar'])->whereNumber('reserva')->name('finanzas.arriendos.registrar');
+    Route::post('/finanzas/arriendos/{reserva}/reingresar', [ArriendoFinancieroController::class, 'reingresar'])->whereNumber('reserva')->name('finanzas.arriendos.reingresar');
     Route::post('/finanzas/garantias/{garantia}/por-devolver', [ArriendoFinancieroController::class, 'porDevolver'])->whereNumber('garantia')->name('finanzas.garantias.por-devolver');
     Route::post('/finanzas/garantias/{garantia}/devolver', [ArriendoFinancieroController::class, 'devolver'])->whereNumber('garantia')->name('finanzas.garantias.devolver');
     Route::post('/finanzas/garantias/{garantia}/retener', [ArriendoFinancieroController::class, 'retener'])->whereNumber('garantia')->name('finanzas.garantias.retener');
@@ -222,14 +220,6 @@ Route::middleware(['auth', 'role:presidente,secretario'])->group(function () {
     Route::put('/atencion/{horario}', [HorarioAtencionController::class, 'update'])->whereNumber('horario')->name('atencion.update');
     Route::delete('/atencion/{horario}', [HorarioAtencionController::class, 'destroy'])->whereNumber('horario')->name('atencion.destroy');
 
-    // Agenda de firmas
-    Route::prefix('agenda')->name('agenda.')->group(function () {
-        Route::get('/', [CitaController::class, 'agenda'])->name('index');
-        Route::post('/', [CitaController::class, 'store'])->name('store');
-        Route::patch('/{cita}/liberar', [CitaController::class, 'liberar'])->name('liberar');
-        Route::delete('/{cita}', [CitaController::class, 'destroy'])->name('destroy');
-    });
-
     // Grupos y organizaciones
     Route::prefix('grupos')->name('grupos.')->group(function () {
         Route::get('/', [GrupoController::class, 'index'])->name('index');
@@ -240,14 +230,6 @@ Route::middleware(['auth', 'role:presidente,secretario'])->group(function () {
             ->whereNumber('grupo')->name('representante');
         Route::put('/{grupo}/contacto', [GrupoController::class, 'actualizarContacto'])
             ->whereNumber('grupo')->name('contacto');
-        Route::post('/{grupo}/horarios', [HorarioFijoController::class, 'store'])
-            ->whereNumber('grupo')->name('horarios.store');
-        Route::post('/{grupo}/horarios/generar', [HorarioFijoController::class, 'generar'])
-            ->whereNumber('grupo')->name('horarios.generar');
-        Route::put('/horarios/{horario}', [HorarioFijoController::class, 'update'])
-            ->whereNumber('horario')->name('horarios.update');
-        Route::delete('/horarios/{horario}', [HorarioFijoController::class, 'destroy'])
-            ->whereNumber('horario')->name('horarios.destroy');
     });
 
     // Certificados
@@ -260,6 +242,7 @@ Route::middleware(['auth', 'role:presidente,secretario'])->group(function () {
         Route::get('/{certificado}', [CertificadoAdminController::class, 'show'])->whereNumber('certificado')->name('show');
         Route::post('/{certificado}/emitir', [CertificadoAdminController::class, 'emitir'])->whereNumber('certificado')->name('emitir');
         Route::post('/{certificado}/rechazar', [CertificadoAdminController::class, 'rechazar'])->whereNumber('certificado')->name('rechazar');
+        Route::post('/{certificado}/retirar', [CertificadoAdminController::class, 'retirar'])->whereNumber('certificado')->name('retirar');
         Route::post('/{certificado}/anular', [CertificadoAdminController::class, 'anular'])->whereNumber('certificado')->name('anular');
         Route::get('/{certificado}/pdf', [CertificadoAdminController::class, 'pdf'])->whereNumber('certificado')->name('pdf');
         });
@@ -268,11 +251,11 @@ Route::middleware(['auth', 'role:presidente,secretario'])->group(function () {
     Route::get('/calendario/imprimir', [ReservaController::class, 'imprimir'])->name('calendario.imprimir');
     Route::post('/calendario/reservas', [ReservaController::class, 'store'])->name('reservas.store');
     Route::post('/arriendos/{reserva}/confirmar', [ArriendoController::class, 'confirmar'])->whereNumber('reserva')->name('arriendos.confirmar');
-    Route::post('/arriendos/{reserva}/aporte', [ArriendoController::class, 'definirAporte'])->whereNumber('reserva')->name('arriendos.aporte');
+    Route::post('/arriendos/{reserva}/aprobar', [ArriendoController::class, 'aprobarSolicitud'])->whereNumber('reserva')->name('arriendos.aprobar');
 });
 
-// ---------- Auditoría: solo presidente ----------
-Route::middleware(['auth', 'role:presidente'])->get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
+// ---------- Auditoría: solo administrador ----------
+Route::middleware(['auth', 'role:admin'])->get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
 
 // ---------- Administrador: usuarios y roles ----------
 Route::middleware(['auth', 'role:admin'])->group(function () {

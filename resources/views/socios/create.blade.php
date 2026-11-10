@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="header"><x-page-heading title="Mi ficha de socio" description="Consulta tu inscripción y los antecedentes de tu ficha." /></x-slot>
+    <x-slot name="header"><x-page-heading title="Mi ficha de socio" /></x-slot>
 
     @php
         // Se puede editar la solicitud mientras esté pendiente (incluye las reabiertas tras un rechazo).
@@ -9,6 +9,12 @@
 
     <div class="py-6">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <x-profile-tabs />
+            <x-ficha-tabs />
+
+            @if($socio?->estado === 'por_firmar')
+                <x-public-hours :horarios="$horariosAtencion" />
+            @endif
 
             @if (session('status') === 'solicitud-enviada')
                 <div class="p-4 bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200 rounded-lg text-sm">
@@ -34,14 +40,13 @@
                     <p class="text-sm text-gray-600 dark:text-gray-400">
                         @switch($socio->estado)
                             @case('pendiente')
-                                Recibimos tu solicitud el {{ $socio->created_at->format('d/m/Y') }}. Un dirigente está revisando tu carnet y tu boleta de servicio básico. Mientras tanto puedes corregir tus datos más abajo.
+                                Documentación en revisión desde el {{ $socio->created_at->format('d/m/Y') }}.
                                 @if ($socio->observaciones)
                                     <span class="block mt-2 font-medium">Motivo del rechazo anterior: {{ $socio->observaciones }}</span>
                                 @endif
                                 @break
                             @case('por_firmar')
-                                Tus documentos fueron aprobados. Falta un último paso: por ley debes firmar el libro de registro de socios de forma presencial.
-                                <a href="{{ route('citas.index') }}" class="block mt-2 font-medium underline text-brand-600 dark:text-brand-400">Reservar hora para la firma</a>
+                                Documentación aprobada. Acude a firmar el libro en horario de atención.
                                 @break
                             @case('activo')
                                 Eres socio de la junta de vecinos desde el {{ $socio->fecha_ingreso?->format('d/m/Y') }}.
@@ -51,10 +56,10 @@
                                 @if ($socio->observaciones)
                                     <span class="block mt-2 font-medium">Motivo: {{ $socio->observaciones }}</span>
                                 @endif
-                                <span class="block mt-2">Si puedes corregir el problema, acércate a la sede para que un dirigente reabra tu solicitud.</span>
+                                <span class="block mt-2">Solicita en sede la reapertura para corregir tus antecedentes.</span>
                                 @break
                             @case('inactivo')
-                                Tu inscripción como socio fue dada de baja el {{ $socio->fecha_baja?->format('d/m/Y') }}. Si crees que es un error, acércate a la sede.
+                                Ficha dada de baja el {{ $socio->fecha_baja?->format('d/m/Y') }}. Para consultas, acércate a la sede.
                                 @break
                         @endswitch
                     </p>

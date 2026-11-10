@@ -6,7 +6,7 @@
     $estadoArriendo = [
         'seleccion' => $valorCreacion('solicitante', ''), 'personas' => $solicitantes,
         'grupoId' => (string) $valorCreacion('grupo_id', ''),
-        'tipoActividad' => $valorCreacion('actividad_reserva', $esDirigente ? 'actividad' : 'particular'), 'garantia' => $valorCreacion('garantia_reserva', '0'),
+        'tipoActividad' => $valorCreacion('actividad_reserva', $esDirigente ? 'actividad' : 'particular'), 'garantia' => 40000,
         'persona' => ['nombre' => $valorCreacion('responsable_nombre', ''), 'rut' => $valorCreacion('responsable_rut', ''), 'direccion' => $valorCreacion('responsable_direccion', ''), 'telefono' => $valorCreacion('responsable_telefono', '')],
         'inicio' => $valorCreacion('hora_inicio', $bloques['inicios'][0] ?? ''), 'fin' => $valorCreacion('hora_fin', $bloques['fines'][0] ?? ''), 'fines' => $bloques['fines'],
     ];
@@ -16,7 +16,7 @@
     <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
         <x-reservas-tabs active="sede" />
-        @if (session('status'))<p class="ui-notice" role="status">{{ match(session('status')) { 'reserva-creada' => 'Reserva guardada.', 'arriendo-solicitado' => $esDirigente ? 'Reserva guardada.' : 'La directiva revisará la solicitud y se contactará con usted para coordinar la reserva', 'reserva-cancelada' => 'Reserva cancelada y horario liberado.', 'aporte-definido' => 'Aporte y garantía definidos.', 'comprobante-adjuntado' => 'Número de transacción registrado para revisión.', 'arriendo-confirmado' => 'Reserva confirmada.', default => session('status') } }}</p>@endif
+        @if (session('status'))<p class="ui-notice" role="status">{{ match(session('status')) { 'reserva-creada' => 'Reserva guardada.', 'arriendo-solicitado' => $esDirigente ? 'Reserva guardada.' : 'Solicitud enviada. La directiva se contactará contigo.', 'reserva-cancelada' => 'Reserva cancelada.', 'aporte-definido' => 'Solicitud aprobada. Ya se puede adjuntar el comprobante.', 'comprobante-adjuntado' => 'Comprobante enviado.', 'arriendo-confirmado' => 'Reserva confirmada.', default => session('status') } }}</p>@endif
         @if ($errors->any())<div role="alert" class="ui-notice text-red-700">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 
         @php($erroresListado = $errors)
@@ -27,8 +27,8 @@
 
             <x-input-error :messages="$errors->get('arriendo')" />
             <x-input-error :messages="$errors->get('reserva')" />
-            <x-form-wizard :steps="$esDirigente ? ['Solicitante', 'Horario', 'Aporte'] : ['Solicitante', 'Horario']" :fields="[['solicitante', 'tipo', 'actividad_reserva', 'socio_id', 'grupo_id', 'modalidad_solicitante', 'responsable_nombre', 'responsable_rut', 'responsable_direccion', 'responsable_telefono'], ['fecha', 'hora_inicio', 'hora_fin', 'arriendo', 'reserva'], ['numero_transaccion', 'valor_arriendo', 'garantia_reserva']]">
-                <form method="POST" action="{{ route('arriendos.store') }}" novalidate class="space-y-5"
+            <x-form-wizard :steps="$esDirigente ? ['Solicitante', 'Horario', 'Pago'] : ['Solicitante', 'Horario']" :fields="[['solicitante', 'tipo', 'actividad_reserva', 'socio_id', 'grupo_id', 'modalidad_solicitante', 'responsable_nombre', 'responsable_rut', 'responsable_direccion', 'responsable_telefono'], ['fecha', 'hora_inicio', 'hora_fin', 'arriendo', 'reserva'], ['comprobante', 'numero_transaccion', 'valor_arriendo', 'garantia_reserva']]">
+                <form method="POST" enctype="multipart/form-data" action="{{ route('arriendos.store') }}" novalidate class="space-y-5"
                     x-data="arriendoFormulario(@js($estadoArriendo))">
                     @csrf
                     <input type="hidden" name="operacion" value="crear-reserva">
@@ -38,7 +38,7 @@
                         </select></div>
                         @if($esDirigente)
                             <div><x-input-label for="solicitante" value="Solicitante" /><select id="solicitante" name="solicitante" x-model="seleccion" @change="elegirSolicitante()" class="ui-input w-full" required><option value="">Seleccionar solicitante</option><template x-for="opcion in opciones()" :key="opcion.clave"><option :value="opcion.clave" x-text="opcion.etiqueta"></option></template><option x-show="!['actividad','grupo'].includes(tipoActividad)" :disabled="['actividad','grupo'].includes(tipoActividad)" value="manual">Registrar solicitante</option></select></div>
-                            @foreach(['nombre'=>'Nombre', 'rut'=>'RUT', 'direccion'=>'Dirección', 'telefono'=>'Teléfono'] as $campo=>$etiqueta)<div><x-input-label :for="'responsable_'.$campo" :value="$etiqueta" /><x-text-input :id="'responsable_'.$campo" :name="'responsable_'.$campo" x-model="persona.{{ $campo }}" x-bind:disabled="!seleccion" x-bind:readonly="seleccion !== 'manual'" x-bind:required="seleccion === 'manual'" class="w-full" /></div>@endforeach
+                            @foreach(['nombre'=>'Nombre', 'rut'=>'RUT', 'direccion'=>'Dirección', 'telefono'=>'Teléfono'] as $campo=>$etiqueta)<div><x-input-label :for="'responsable_'.$campo" :value="$etiqueta" /><x-text-input :id="'responsable_'.$campo" :name="'responsable_'.$campo" x-model="persona.{{ $campo }}" x-bind:disabled="!seleccion" x-bind:readonly="seleccion !== 'manual' && !!(personas.find(p => p.clave === seleccion)?.{{ $campo }})" x-bind:required="seleccion === 'manual'" class="w-full" /></div>@endforeach
                             <p class="text-sm text-gray-500 sm:col-span-2" x-show="tipoActividad === 'grupo' && seleccion" x-text="'En representación de: ' + (personas.find(p => p.clave === seleccion)?.etiqueta.split(' · ').slice(1).join(' · ') || '')"></p>
                         @else
                             <p>Solicitante: <strong>{{ auth()->user()->socio->nombre_completo }}</strong></p>
@@ -71,29 +71,18 @@
                     </x-form-step>
                     @if ($esDirigente)
                     <x-form-step number="2">
-                            <div class="space-y-4" x-data="{ aporte: @js($valorCreacion('valor_arriendo', '0')) }">
-                                <div>
-                                    <x-input-label for="valor_arriendo" value="Aporte acordado (CLP)" />
-                                    <x-text-input id="valor_arriendo" name="valor_arriendo" type="number" x-model="aporte" x-effect="if (tipoActividad !== 'particular') aporte = '0'" x-bind:readonly="tipoActividad !== 'particular'" min="0" max="4294967295" step="1" required />
-                                    <x-input-error :messages="$errors->get('valor_arriendo')" />
-                                </div>
-
-                                <div>
-                                    <x-input-label for="garantia_reserva" value="Garantía acordada (CLP)" />
-                                    <x-text-input id="garantia_reserva" name="garantia_reserva" type="number" x-model="garantia" min="0" max="4294967295" step="1" required />
-                                    <x-input-error :messages="$errors->get('garantia_reserva')" />
-                                </div>
-                                <div x-show="Number(aporte) + Number(garantia) > 0" x-cloak>
-                                    <x-input-label for="comprobante" value="Número de transacción del aporte y garantía" />
-                                    <x-text-input id="comprobante" name="numero_transaccion" maxlength="50" x-bind:disabled="Number(aporte) + Number(garantia) <= 0" />
-                                    <p class="text-sm text-gray-500">Puedes registrar el número de transacción después desde el detalle; será necesario si el total es mayor que $0.</p>
-                                    <x-input-error :messages="$errors->get('numero_transaccion')" />
-                                </div>
-                            </div>
+                            <div class="ui-notice">Arriendo: <strong>$40.000</strong> · Garantía: <strong>$40.000</strong> · Total: <strong>$80.000</strong>.</div>
+                            <x-input-label for="numero_transaccion" value="Número de transacción del total" />
+                            <x-text-input id="numero_transaccion" name="numero_transaccion" maxlength="50" :value="$valorCreacion('numero_transaccion')" />
+                            <x-input-error :messages="$errors->get('numero_transaccion')" />
+                            <x-input-label for="comprobante" value="Adjuntar comprobante del total (opcional al crear)" />
+                            <x-file-input id="comprobante" name="comprobante" accept=".pdf,.jpg,.jpeg,.png" />
+                            <x-input-error :messages="$errors->get('comprobante')" />
+                            <p class="text-sm text-gray-500">Puedes adjuntarlo desde el detalle antes de verificar el pago y confirmar.</p>
                     </x-form-step>
                     @endif
                     @unless($esDirigente)
-                        <p x-cloak x-show="paso === pasos.length - 1" class="ui-notice">La directiva revisará la solicitud y se contactará con usted para coordinar la reserva</p>
+                        <p x-cloak x-show="paso === pasos.length - 1" class="ui-notice">Solicitud enviada. La directiva se contactará contigo.</p>
                     @endunless
                     <x-wizard-actions :cancel="route($esDirigente ? 'reservas.index' : 'arriendos.index')" />
                 </form>

@@ -53,16 +53,15 @@ test('ciclo completo de préstamo mantiene consistentes existencias garantía in
         'comprobante' => UploadedFile::fake()->create('pago.pdf', 10, 'application/pdf'),
     ])->assertSessionHasNoErrors();
     $this->actingAs($secretario)->post(route('insumos.validar-pago', $solicitud), ['pago_verificado' => 1])->assertSessionHasNoErrors();
-    $this->assertDatabaseCount('ingresos', 0);
-    $this->post(route('finanzas.insumos.registrar', $solicitud))->assertForbidden();
+    $this->assertDatabaseCount('ingresos', 1);
 
     $linea = $solicitud->lineas()->sole();
     $this->actingAs($secretario)->post(route('insumos.entregar', $solicitud), [
         'fecha_entrega' => '2026-10-17', 'condiciones' => [$linea->id => 'bueno'],
     ])->assertSessionHasNoErrors();
-    expect($item->fresh()->disponibles())->toBe(2)->and(Ingreso::saldoCaja())->toBe(0);
-    // La entrega no espera el paso contable; el tesorero registra después el ingreso.
-    $this->actingAs($tesorero)->post(route('finanzas.insumos.registrar', $solicitud))->assertSessionHasNoErrors();
+    expect($item->fresh()->disponibles())->toBe(2)->and(Ingreso::saldoCaja())->toBe(6000);
+    // El pago validado ya registró ingreso y garantía, sin un paso contable separado.
+    $this->actingAs($tesorero);
     $garantia = Garantia::sole();
     expect(Ingreso::saldoCaja())->toBe(6000)->and($garantia->monto)->toBe(10000);
     $this->get(route('insumos.show', $solicitud))->assertForbidden();

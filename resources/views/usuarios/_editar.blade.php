@@ -7,7 +7,7 @@
             @if ($usuario->esDirigente() && $usuario->socio?->estado === 'activo')
                 <details class="border-t border-gray-200 pt-4" @if(old('operacion') === 'usuario_'.$usuario->id && old('accion') === 'baja') open @endif>
                     <summary>Dar de baja la ficha de socio del dirigente</summary>
-                    <p class="text-sm">Retira sus accesos personales de socio y conserva los permisos de su cargo. No elimina su cuenta.</p>
+                    <p class="text-sm">Suspende sus accesos de socio; conserva su cargo y su cuenta.</p>
                     <form method="POST" action="{{ route('usuarios.baja', $usuario) }}" class="space-y-4" onsubmit="return confirm('¿Dar de baja la ficha de este dirigente?');">
                         @csrf
 <input type="hidden" name="operacion" value="usuario_{{ $usuario->id }}"><input type="hidden" name="accion" value="baja">
@@ -24,7 +24,7 @@
             @if (! $usuario->is(auth()->user()))
                 <details class="border-t border-gray-200 pt-4" @if(old('operacion') === 'usuario_'.$usuario->id && old('accion') === 'eliminar') open @endif>
                     <summary>Eliminar cuenta de usuario</summary>
-                    <p class="text-sm">La ficha de socio y los registros históricos se conservan. La cuenta pierde el acceso al sistema.</p>
+                    <p class="text-sm">Elimina el acceso. La ficha y el historial se conservan.</p>
                     <form method="POST" action="{{ route('usuarios.destroy', $usuario) }}" class="space-y-4" onsubmit="return confirm('¿Eliminar esta cuenta de usuario?');">
                         @csrf
 <input type="hidden" name="operacion" value="usuario_{{ $usuario->id }}"><input type="hidden" name="accion" value="eliminar"> @method('DELETE')

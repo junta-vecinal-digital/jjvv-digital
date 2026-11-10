@@ -10,13 +10,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/** Administrador: parámetros y catálogo de actividades gratuitas (RFS-44/88). */
+/** Administrador: parámetros y catálogo de actividades (RFS-44/88). */
 class ParametroController extends Controller
 {
     public function index()
     {
         return view('parametros.index', [
-            'parametros' => Parametro::whereNotIn('clave', ['arriendo_valor', 'arriendo_garantia'])->orderBy('id')->get(),
+            'parametros' => Parametro::whereNotIn('clave', ['arriendo_valor', 'arriendo_garantia', 'certificado_residencia_valor'])->orderBy('id')->get(),
             'tiposActividad' => TipoActividad::orderBy('id')->get(),
             'tiposInsumo' => TipoInsumo::orderBy('categoria')->orderBy('nombre')->get()->groupBy('categoria'),
         ]);
@@ -30,7 +30,6 @@ class ParametroController extends Controller
             'sede_duracion_bloque_min' => ['required', 'integer', 'in:30,60'],
             'certificado_vigencia_dias' => ['required', 'integer', 'min:1', 'max:365'],
             'certificado_plazo_descarga_dias' => ['required', 'integer', 'min:1', 'max:30'],
-            'certificado_residencia_valor' => ['required', 'integer', 'min:0'],
             'arriendo_plazo_confirmacion_horas' => ['required', 'integer', 'min:1', 'max:336'],
         ];
 

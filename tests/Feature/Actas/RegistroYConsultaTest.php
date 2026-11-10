@@ -160,3 +160,9 @@ test('las actas y sus archivos requieren iniciar sesión', function () {
     $this->get(route('actas.escaneo', $this->asambleaActas))->assertRedirect(route('login'));
     $this->post(route('actas.store'), [])->assertRedirect(route('login'));
 });
+
+
+test('el detalle del acta muestra los acuerdos y no una instrucción de plantilla', function () {
+    $this->actingAs($this->presidenteActas)->get(route('actas.index'))->assertOk()
+        ->assertSee('Acuerdo público de asamblea')->assertDontSee("@include('actas._detalle')", false);
+});

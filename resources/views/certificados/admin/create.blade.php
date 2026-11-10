@@ -14,11 +14,11 @@
     <div class="py-6">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="p-4 sm:p-8 ui-panel">
-                <x-form-wizard :steps="['Persona', 'Destino', 'Verificación']" :fields="[['tipo','socio_id','nombre_solicitante','rut_solicitante','direccion'],['dirigido_a'],['aporte','medio_pago','talonario','numero_transaccion','pago_verificado','residencia_6_meses','documentos_verificados']]">
-                    <form novalidate method="POST" action="{{ route('admin.certificados.store') }}" class="space-y-6"
+                <x-form-wizard :steps="['Persona', 'Destino', 'Verificación']" :fields="[['tipo','socio_id','nombre_solicitante','rut_solicitante','direccion'],['dirigido_a'],['comprobante','medio_pago','talonario','numero_transaccion','pago_verificado','residencia_6_meses','documentos_verificados']]">
+                    <form novalidate method="POST" enctype="multipart/form-data" action="{{ route('admin.certificados.store') }}" class="space-y-6"
                           x-data="{
                               tipo: @js(old('tipo', $socioSel ? 'socio' : 'residencia')),
-                              aporte: @js(old('aporte', \App\Models\Parametro::entero('certificado_residencia_valor'))), medio: @js(old('medio_pago', 'efectivo')), socioId: @js((string) old('socio_id', $socioSel?->id ?? '')), editarDatos: false,
+                              aporte: @js(\App\Models\Certificado::MONTO_RESIDENCIA), medio: @js(old('medio_pago', 'efectivo')), socioId: @js((string) old('socio_id', $socioSel?->id ?? '')), editarDatos: false,
                               nombre: @js(old('nombre_solicitante', $socioSel?->nombre_completo ?? '')),
                               rut: @js(old('rut_solicitante', $socioSel?->rut ?? '')),
                               direccion: @js(old('direccion', $socioSel?->direccion ?? '')),
@@ -93,16 +93,11 @@
                             {{-- Solo residencia: pago y verificaciones --}}
                             <fieldset :disabled="tipo !== 'residencia'" x-show="tipo === 'residencia'" class="space-y-6 border-t border-gray-200 dark:border-gray-700 pt-6">
                                 <p class="text-sm text-gray-600 dark:text-gray-400">
-                                    Con $0 no se requiere número de transacción ni verificación del aporte.
+                                    Monto del certificado de residencia: $1.000.
                                 </p>
 
-                                <div>
-                                    <x-input-label for="aporte" value="Aporte recibido (CLP)" />
-                                    <x-text-input id="aporte" name="aporte" type="number" x-model="aporte" min="0" max="100000000" step="1" x-bind:required="tipo === 'residencia'" />
-                                    <x-input-error :messages="$errors->get('aporte')" />
-                                </div>
                                 <div x-show="Number(aporte) > 0">
-                                    <x-input-label for="medio_pago" value="Medio del aporte" />
+                                    <x-input-label for="medio_pago" value="Medio de pago" />
                                     <select id="medio_pago" name="medio_pago" x-model="medio" :disabled="Number(aporte) <= 0" class="{{ $cls }}">
                                         @foreach ($medios as $valor => $etiqueta)
                                             <option value="{{ $valor }}">{{ $etiqueta }}</option>
@@ -122,11 +117,12 @@
                                     <input id="numero_transaccion" name="numero_transaccion" type="text" x-bind:required="Number(aporte) > 0" :disabled="Number(aporte) <= 0 || medio !== 'transferencia'"  maxlength="50" class="{{ $cls }}" value="{{ old('numero_transaccion') }}">
                                     <x-input-error class="mt-2" :messages="$errors->get('numero_transaccion')" />
                                 </div>
+                                <div><x-input-label for="comprobante" value="Comprobante de transferencia (opcional en ventanilla)" /><x-file-input id="comprobante" name="comprobante" accept=".pdf,.jpg,.jpeg,.png" /><x-input-error :messages="$errors->get('comprobante')" /></div>
                                 <div x-show="Number(aporte) > 0">
                                     <label class="inline-flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
                                         <input type="checkbox" name="pago_verificado" value="1" :disabled="Number(aporte) <= 0" :required="tipo === 'residencia' && Number(aporte) > 0" @checked(old('pago_verificado'))
                                                class="mt-0.5 rounded border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-brand-600 shadow-sm focus:ring-brand-500">
-                                        <span>Confirmo que recibí el aporte indicado.</span>
+                                        <span>Confirmo que recibí $1.000.</span>
                                     </label>
                                     <x-input-error class="mt-2" :messages="$errors->get('pago_verificado')" />
                                 </div>
@@ -149,7 +145,7 @@
                                     <x-input-error class="mt-2" :messages="$errors->get('documentos_verificados')" />
                                 </div>
                             </fieldset>
-                            <p x-show="tipo !== 'residencia'" class="text-sm text-gray-500 dark:text-gray-400">Este tipo de certificado no requiere aporte. Revisa los datos y pulsa Aceptar para emitirlo.</p>
+                            <p x-show="tipo !== 'residencia'" class="text-sm text-gray-500 dark:text-gray-400">El certificado de socio es gratuito.</p>
 
                         </x-form-step>
 

@@ -18,7 +18,16 @@
                         </button>
                         <span class="text-sm font-medium text-gray-500">Gestión de la junta de vecinos</span>
                     </div>
-                    <span class="text-xs text-gray-500">{{ Auth::user()->nombreRol() }}</span>
+                    <div class="relative" x-data="{ cuentaAbierta: false }" @click.outside="cuentaAbierta = false" @keydown.escape.stop="cuentaAbierta = false">
+                        <button type="button" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold" @click="cuentaAbierta = !cuentaAbierta" :aria-expanded="cuentaAbierta" aria-controls="menu-sesion">
+                            {{ Auth::user()->name }} <span aria-hidden="true">▾</span>
+                        </button>
+                        <div id="menu-sesion" x-cloak x-show="cuentaAbierta" class="absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-gray-200 bg-white p-2 shadow-lg">
+                            <p class="px-3 py-2 text-xs text-gray-500">{{ Auth::user()->nombreRol() }}</p>
+                            <a href="{{ route('profile.edit') }}" class="menu-item menu-item-inactive">Mi perfil</a>
+                            <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="menu-item menu-item-inactive">Cerrar sesión</button></form>
+                        </div>
+                    </div>
                 </header>
                 @include('layouts.ubicacion')
                 @isset($header)
@@ -27,7 +36,7 @@
                 <main id="main-content" class="app-content">
                     @if (Auth::user()->esDirigente() && ! Auth::user()->esSocioActivo())
                         <div role="status" class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-                            <div class="ui-panel p-4">Completa y valida tu ficha de socio para realizar trámites personales. Conservas los permisos de tu cargo. <a class="font-semibold underline" href="{{ route('socios.create') }}">Revisar mi inscripción</a>. Otro presidente o secretario deberá aprobarla.</div>
+                            <div class="ui-panel p-4">Completa tu ficha para realizar trámites personales. <a class="font-semibold underline" href="{{ route('socios.create') }}">Mi ficha de socio</a>.</div>
                         </div>
                     @endif
                     {{ $slot }}

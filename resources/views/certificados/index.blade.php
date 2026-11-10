@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="header"><x-page-heading title="Mis certificados" description="Consulta tus certificados y realiza trámites con los datos de tu ficha activa.">@unless(request('crear'))<a class="ui-button ui-button-primary" href="{{ route('certificados.index',['crear'=>1]) }}">Nuevo certificado</a>@endunless</x-page-heading></x-slot>
+    <x-slot name="header"><x-page-heading title="Certificados" description="Consulta tus certificados y realiza trámites con los datos de tu ficha activa.">@unless(request('crear'))<a class="ui-button ui-button-primary" href="{{ route('certificados.index',['crear'=>1]) }}">Obtener certificado</a>@endunless</x-page-heading></x-slot>
 
     @php
         if (old('tipo') === 'socio' && $errors->getBag('certificadoSocio')->any()) $errors->put('default', $errors->getBag('certificadoSocio'));
@@ -8,6 +8,12 @@
 
     <div class="py-6">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <x-profile-tabs />
+            <x-ficha-tabs />
+            <nav class="ui-tabs" aria-label="Certificados personales">
+                <a href="{{ route('certificados.index', ['crear' => 1]) }}" @if(request('crear')) aria-current="page" @endif>Obtener certificado</a>
+                <a href="{{ route('certificados.index') }}" @unless(request('crear')) aria-current="page" @endunless>Solicitudes y documentos</a>
+            </nav>
 
             @if (session('status') === 'certificado-solicitado')
                 <div class="p-4 bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200 rounded-lg text-sm">
@@ -23,8 +29,8 @@
             <div class="p-4 sm:p-8 ui-panel">
                 <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Nuevo certificado</h3>
 
-                <x-form-wizard :steps="['Datos', 'Destino', 'Aporte']" :fields="[['tipo','nombre_solicitante','rut_solicitante','direccion'],['dirigido_a'],['numero_transaccion','comprobante']]">
-                    <form novalidate method="POST" action="{{ route('certificados.store') }}" enctype="multipart/form-data" class="mt-6 space-y-6" x-data="{ tipo: @js(old('tipo','socio')), nombre: @js(old('nombre_solicitante',$socio->nombre_completo)), rut: @js(old('rut_solicitante',$socio->rut)), direccion: @js(old('direccion',$socio->direccion)), original: @js(['nombre'=>$socio->nombre_completo,'rut'=>$socio->rut,'direccion'=>$socio->direccion]), aporte: @js(\App\Models\Parametro::entero('certificado_residencia_valor')) }">
+                <x-form-wizard :steps="['Datos', 'Destino', 'Transferencia']" :fields="[['tipo','nombre_solicitante','rut_solicitante','direccion'],['dirigido_a'],['numero_transaccion','comprobante']]">
+                    <form novalidate method="POST" action="{{ route('certificados.store') }}" enctype="multipart/form-data" class="mt-6 space-y-6" x-data="{ tipo: @js(old('tipo','socio')), nombre: @js(old('nombre_solicitante',$socio->nombre_completo)), rut: @js(old('rut_solicitante',$socio->rut)), direccion: @js(old('direccion',$socio->direccion)), original: @js(['nombre'=>$socio->nombre_completo,'rut'=>$socio->rut,'direccion'=>$socio->direccion]), aporte: @js(\App\Models\Certificado::MONTO_RESIDENCIA) }">
                         @csrf
 
 
@@ -63,10 +69,10 @@
                             </div>
 
                         </x-form-step>
-                        <x-form-step number="2"><p x-show="tipo === 'socio'" class="ui-notice">El certificado de socio no requiere aporte. Puedes continuar.</p><fieldset x-show="tipo === 'residencia'" :disabled="tipo !== 'residencia'" class="space-y-5">
-                            <x-datos-transferencia :monto="\App\Models\Parametro::entero('certificado_residencia_valor')" />
+                        <x-form-step number="2"><p x-show="tipo === 'socio'" class="ui-notice">El certificado de socio es gratuito.</p><fieldset x-show="tipo === 'residencia'" :disabled="tipo !== 'residencia'" class="space-y-5">
+                            <x-datos-transferencia :monto="\App\Models\Certificado::MONTO_RESIDENCIA" />
                             <div x-show="Number(aporte) > 0">
-                                <x-input-label for="numero_transaccion" value="Número de transacción del aporte" />
+                                <x-input-label for="numero_transaccion" value="Número de transacción" />
                                 <x-text-input id="numero_transaccion" name="numero_transaccion" type="text" x-bind:required="Number(aporte) > 0" x-bind:disabled="Number(aporte) <= 0" maxlength="50" class="mt-1 block w-full" :value="old('numero_transaccion')" />
                                 <x-input-error :messages="$errors->get('numero_transaccion')" class="mt-2" />
                                 <div class="mt-4">
@@ -78,7 +84,7 @@
 
                         </fieldset></x-form-step>
 
-                        <x-wizard-actions :cancel="route('certificados.index')" submit-label="Confirmar trámite" />
+                        <x-wizard-actions :cancel="route('certificados.index')" submit-label="Confirmar solicitud" />
                     </form>
                 </x-form-wizard>
             </div>
@@ -87,8 +93,9 @@
             <section class="ui-panel overflow-x-auto"><table class="ui-table"><thead><tr><th>Certificado / fecha</th><th>Presentado ante</th><th>Estado</th><th>Detalle</th></tr></thead>
             @forelse($certificados as $c)<x-record-row :id="'personal_'.$c->id" :columns="4"><x-slot name="summary"><td><strong>{{ $c->etiquetaTipo() }}</strong><span class="ui-sub">{{ $c->created_at->format('d/m/Y') }}</span></td><td>{{ $c->dirigido_a }}</td><td><x-estado-certificado :estado="$c->estado" /></td></x-slot><h2 class="text-xl font-semibold">{{ $c->etiquetaTipo() }}</h2><dl class="ui-meta"><div><dt>Titular</dt><dd>{{ $c->nombre_solicitante }}</dd></div><div><dt>RUT</dt><dd>{{ $c->rut_solicitante }}</dd></div><div><dt>Dirección</dt><dd>{{ $c->direccion }}</dd></div><div><dt>Folio</dt><dd>{{ $c->folio ?? 'Sin folio' }}</dd></div><div><dt>Presentado ante</dt><dd>{{ $c->dirigido_a }}</dd></div><div><dt>Vigencia</dt><dd>{{ $c->fecha_vencimiento?->format('d/m/Y') ?? 'Sin emitir' }}</dd></div></dl>
             @if($c->puedeDescargarse())<a href="{{ route('certificados.descargar',$c) }}" class="ui-button ui-button-primary" style="color: white" target="_blank" rel="noopener">Descargar PDF</a>@if($c->tipo === 'residencia')<p class="text-sm text-gray-500">Disponible hasta {{ $c->descarga_disponible_hasta->format('d/m/Y H:i') }}.</p>@endif
-            @elseif($c->tipo === 'residencia' && $c->estado === 'emitido')<p class="ui-notice">{{ $c->descargas->isEmpty() ? 'El plazo de descarga venció. Puedes retirarlo en la sede.' : 'El plazo de descarga venció y existe una descarga registrada. Corresponde solicitar un nuevo certificado.' }}</p>
-            @elseif($c->observaciones)<p class="ui-notice">{{ $c->observaciones }}</p>@else<p>Solicitud pendiente de revisión de antecedentes y del aporte.</p>@endif
+            @elseif($c->fecha_retiro)<p class="ui-notice">Retirado en sede el {{ $c->fecha_retiro->format('d/m/Y') }}.</p>
+            @elseif($c->tipo === 'residencia' && $c->estado === 'emitido')<p class="ui-notice">{{ $c->descargas->isEmpty() ? 'Descarga vencida. Retíralo en sede.' : 'El plazo venció. Solicita un nuevo certificado.' }}</p>
+            @elseif($c->observaciones)<p class="ui-notice">{{ $c->observaciones }}</p>@else<p>Solicitud pendiente de revisión de antecedentes y de la transferencia.</p>@endif
             </x-record-row>@empty<tbody><tr><td colspan="4">Aún no tienes certificados.</td></tr></tbody>@endforelse</table></section>
             @endif
         </div>

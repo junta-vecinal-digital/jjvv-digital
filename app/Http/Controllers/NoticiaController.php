@@ -14,6 +14,11 @@ class NoticiaController extends Controller
         ]);
     }
 
+    public function panel()
+    {
+        return view('noticias.panel', ['noticias' => Noticia::latest('id')->paginate(10)]);
+    }
+
     public function show(Noticia $noticia)
     {
         return view('noticias.show', compact('noticia'));

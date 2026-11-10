@@ -1,21 +1,28 @@
 <x-app-layout>
-    <x-slot name="header"><x-page-heading title="Reportes" description="Consulta resultados y prepara las exportaciones según los permisos de tu cargo." /></x-slot>
-    <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <x-slot name="header"><x-page-heading title="Reportes" description="Prepara la rendición de cuentas y explica los movimientos del período.">
+        <a class="ui-button ui-button-primary" href="{{ route('reportes.financieros.pdf', $filtros) }}">Descargar informe</a>
+    </x-page-heading></x-slot>
+    <div class="ui-page space-y-6">
         <x-reportes-tabs />
-        @if ($errors->any())<div class="ui-panel p-4 text-red-600">@foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
-        <form method="GET" action="{{ route('reportes.financieros') }}" class="ui-panel p-4 flex flex-wrap gap-4 items-end">
-            <div><x-input-label for="desde" value="Desde" /><x-date-input id="desde" name="desde" :value="$filtros['desde']" required /></div>
-            <div><x-input-label for="hasta" value="Hasta" /><x-date-input id="hasta" name="hasta" :value="$filtros['hasta']" required /></div>
-            <div class="min-w-0 w-full sm:w-80"><x-input-label for="grupo_id" value="Agrupación" /><select id="grupo_id" name="grupo_id" class="ui-input w-full"><option value="">Todas las agrupaciones</option><option value="sin_grupo" @selected(($filtros['grupo_id'] ?? '') === 'sin_grupo')>Sin agrupación</option>@foreach ($grupos as $grupo)<option value="{{ $grupo->id }}" @selected((string) ($filtros['grupo_id'] ?? '') === (string) $grupo->id)>{{ $grupo->nombre }}</option>@endforeach</select></div>
-            <button class="ui-button ui-button-primary">Filtrar</button>
-            <a class="underline" href="{{ route('reportes.financieros') }}">Restablecer</a>
-        </form>
-        <div class="flex flex-wrap gap-3 items-center justify-between"><p>{{ $grupoNombre }} · {{ \Carbon\Carbon::parse($filtros['desde'])->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($filtros['hasta'])->format('d/m/Y') }}</p><a class="ui-button ui-button-secondary" href="{{ route('reportes.financieros.pdf', $filtros) }}">Descargar PDF</a></div>
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            @foreach (['ingresos' => 'Aportes recibidos vigentes', 'egresos' => 'Egresos vigentes', 'devoluciones' => 'Cuotas devueltas', 'neto' => 'Resultado neto del período'] as $clave => $etiqueta)<div class="ui-balance block"><span>{{ $etiqueta }}</span><strong class="mt-3 block">${{ number_format($totales[$clave], 0, ',', '.') }}</strong></div>@endforeach
+        @include('reportes._filtros')
+        <section class="ui-panel p-6 sm:p-8 grid gap-6 sm:grid-cols-2">
+            <div><h2 class="text-sm font-medium text-gray-500">{{ empty($filtros['grupo_id']) ? 'Saldo de caja al cierre' : 'Saldo de los registros filtrados al cierre' }}</h2><p class="mt-3 text-4xl font-semibold tracking-tight">${{ number_format($saldos['final'], 0, ',', '.') }}</p><p class="mt-3 text-sm text-gray-500">Al {{ \Carbon\Carbon::parse($filtros['hasta'])->format('d/m/Y') }} · Garantías en custodia excluidas.</p></div>
+            <dl class="ui-meta"><div><dt>Saldo inicial</dt><dd>${{ number_format($saldos['inicial'], 0, ',', '.') }}</dd></div><div><dt>Resultado del período</dt><dd>${{ number_format($totales['neto'], 0, ',', '.') }}</dd></div><div class="sm:col-span-2"><dt>Cómo se calcula</dt><dd>Saldo inicial + ingresos − egresos − cuotas devueltas.</dd></div></dl>
         </section>
-        <p class="text-sm">Aportes y egresos por su fecha de pago; cuotas devueltas por su fecha de devolución. Se excluyen los movimientos actualmente anulados. Las garantías recibidas y devueltas no forman parte de estos totales; las retenciones vigentes ya están incluidas como ingresos. El resultado del período no es el saldo histórico de caja.</p>
-        <p class="text-sm">Sin agrupación reúne movimientos sin vínculo guardado, incluidos egresos e ingresos manuales. No se asignan grupos por nombres, conceptos o por ser representante.</p>
-        <section class="ui-panel p-6 overflow-x-auto">@include('reportes._movimientos')</section><details class="ui-panel p-6"><summary class="cursor-pointer font-semibold">Solicitudes de sede y arriendos del período</summary><div class="overflow-x-auto">@include('reportes._reservas')</div></details>
+        <section class="grid gap-4 sm:grid-cols-3" aria-label="Movimientos del período">
+            @foreach(['ingresos' => 'Ingresos del período', 'egresos' => 'Egresos del período', 'devoluciones' => 'Cuotas devueltas'] as $clave => $nombre)
+                <div class="ui-panel p-6"><h2 class="text-sm text-gray-500">{{ $nombre }}</h2><p class="mt-2 text-2xl font-semibold">${{ number_format($totales[$clave], 0, ',', '.') }}</p></div>
+            @endforeach
+        </section>
+        <section class="ui-panel p-6 overflow-x-auto">
+            @include('reportes._desglose')
+        </section>
+        <details class="ui-panel"><summary class="cursor-pointer p-6 font-semibold">Consultar los {{ $movimientos->count() }} movimientos del período</summary><div class="px-6 pb-6 overflow-x-auto">
+            @include('reportes._movimientos')
+        </div></details>
+        <details class="text-sm text-gray-500"><summary class="ui-link cursor-pointer">Cómo se calcula el informe</summary>
+            <p class="mt-3">Movimientos vigentes por fecha de pago; cuotas devueltas por fecha de devolución. Las retenciones cuentan como ingresos. Las garantías recibidas y devueltas se consultan en su pestaña.</p>
+        </details>
+        @if(!empty($filtros['grupo_id']))<p class="ui-notice">Saldo de los registros filtrados, no de toda la junta. Los movimientos sin agrupación vinculada quedan en «Sin agrupación».</p>@endif
     </div>
 </x-app-layout>

@@ -68,9 +68,9 @@ class CertificadoController extends Controller
 
             return redirect()->route('certificados.index')->with('status', 'certificado-socio-emitido');
         } else {
-            // El aporte se toma del parámetro vigente y se guarda en la solicitud.
+            // El monto fijo se establece en el servidor para cada solicitud nueva.
             $request->merge(['rut_solicitante' => RutChileno::normalizar($request->rut_solicitante)]);
-            $request->merge(['aporte' => \App\Models\Parametro::entero('certificado_residencia_valor')]);
+            $request->merge(['aporte' => Certificado::MONTO_RESIDENCIA]);
             $conAporte = $request->integer('aporte') > 0;
 
             $datos = $request->validate([

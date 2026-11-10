@@ -1,7 +1,7 @@
 @php($tab = old('tab', request('tab', 'general')))
 <x-app-layout>
 <x-slot name="header">
-<x-page-heading title="Parámetros del sistema" description="Configura horarios, plazos y catálogos." />
+<x-page-heading title="Parámetros del sistema" />
 </x-slot>
 <div class="ui-page">
 <x-operation-notice />
@@ -15,13 +15,13 @@
 @csrf @method('PUT')<input type="hidden" name="tab" value="general">
 <div class="ui-form-grid">
 @foreach($parametros as $parametro)<div>
-<x-input-label :for="'valores_'.$parametro->clave" :value="$parametro->clave === 'certificado_residencia_valor' ? 'Aporte para residencia (CLP)' : $parametro->etiqueta" />
+<x-input-label :for="'valores_'.$parametro->clave" :value="$parametro->etiqueta" />
 @if($parametro->clave === 'sede_duracion_bloque_min')<select id="valores_{{ $parametro->clave }}" name="valores[{{ $parametro->clave }}]" class="ui-input w-full" required>
 @foreach([30,60] as $minutos)<option value="{{ $minutos }}" @selected((int)old('valores.'.$parametro->clave,$parametro->valor) === $minutos)>{{ $minutos }} minutos</option>
 @endforeach
 </select>
 @else
-<x-text-input :id="'valores_'.$parametro->clave" name="valores[{{ $parametro->clave }}]" :type="str_starts_with($parametro->clave, 'transferencia_') ? 'text' : (in_array($parametro->clave,['sede_hora_inicio','sede_hora_fin']) ? 'time' : 'number')" :min="$parametro->clave === 'certificado_residencia_valor' ? 0 : ((str_starts_with($parametro->clave, 'transferencia_') || in_array($parametro->clave,['sede_hora_inicio','sede_hora_fin'])) ? null : 1)" :value="old('valores.'.$parametro->clave,$parametro->valor)" required class="w-full" />
+<x-text-input :id="'valores_'.$parametro->clave" name="valores[{{ $parametro->clave }}]" :type="str_starts_with($parametro->clave, 'transferencia_') ? 'text' : (in_array($parametro->clave,['sede_hora_inicio','sede_hora_fin']) ? 'time' : 'number')" :min="((str_starts_with($parametro->clave, 'transferencia_') || in_array($parametro->clave,['sede_hora_inicio','sede_hora_fin'])) ? null : 1)" :value="old('valores.'.$parametro->clave,$parametro->valor)" required class="w-full" />
 @endif
 <x-input-error :messages="$errors->get('valores.'.$parametro->clave)" />
 </div>
@@ -31,7 +31,6 @@
 </form>
 </section>
 @elseif($tab === 'actividades')
-<p class="ui-notice">Los tipos nuevos son gratuitos. Los nombres y condiciones de las reservas registradas se conservan.</p>
 <section class="ui-panel overflow-x-auto">
 <table class="ui-table">
 <thead>
@@ -65,7 +64,7 @@
 </table>
 </section>
 <details class="ui-panel p-6" @if($errors->any() && !old('operacion')) open @endif>
-<summary class="cursor-pointer font-semibold">Agregar actividad gratuita</summary>
+<summary class="cursor-pointer font-semibold">Agregar actividad</summary>
 <form method="POST" action="{{ route('parametros.actividades.store') }}" class="mt-6 space-y-4">
 @csrf<input type="hidden" name="tab" value="actividades">
 <x-input-label for="nueva_actividad" value="Nombre de la nueva actividad" />

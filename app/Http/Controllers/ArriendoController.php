@@ -61,32 +61,18 @@ class ArriendoController extends Controller
             if ($persona) $request->merge([
                 'socio_id' => $persona['socio_id'], 'grupo_id' => $persona['grupo_id'],
                 'modalidad_solicitante' => $persona['socio_id'] ? 'socio' : 'manual',
-                'responsable_nombre' => $persona['nombre'], 'responsable_rut' => $persona['rut'],
-                'responsable_direccion' => $persona['direccion'], 'responsable_telefono' => $persona['telefono'],
+                'responsable_nombre' => $persona['nombre'], 'responsable_rut' => $persona['rut'] ?: $request->input('responsable_rut'),
+                'responsable_direccion' => $persona['direccion'] ?: $request->input('responsable_direccion'), 'responsable_telefono' => $persona['telefono'] ?: $request->input('responsable_telefono'),
             ]);
             else $request->merge(['modalidad_solicitante' => 'manual', 'grupo_id' => null]);
             if ($actividadSeleccionada !== 'grupo') $request->request->remove('grupo_id');
-        }
-        if ($esDirigente && $request->filled('actividad_reserva') && $request->actividad_reserva !== 'particular') {
-            $request->validate([
-                'actividad_reserva' => ['required', 'string', Rule::exists('tipos_actividad', 'clave')->where('activo', true)],
-                'valor_arriendo' => ['required', 'integer', 'in:0'],
-                'garantia_reserva' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
-                'grupo_id' => $request->actividad_reserva === 'grupo' ? ['required', 'integer', 'exists:grupos,id'] : ['prohibited'],
-            ]);
-            $request->merge(['tipo' => $request->actividad_reserva]);
-            return app(ReservaController::class)->store($request);
-        }
-        if ($esDirigente && $request->filled('tipo_actividad') && $request->tipo_actividad !== 'sede') {
-            $request->validate(['valor_arriendo' => ['required', 'integer', 'in:0']]);
-            $request->merge(['tipo' => $request->input('tipo_actividad')]);
-            return app(ReservaController::class)->store($request);
         }
         $manual = $esDirigente && $request->input('modalidad_solicitante', 'socio') === 'manual';
         if ($manual && is_string($request->responsable_rut)) {
             $request->merge(['responsable_rut' => RutChileno::normalizar($request->responsable_rut)]);
         }
 
+        $request->merge(['valor_arriendo' => Reserva::PRECIO_ARRIENDO, 'garantia_reserva' => Reserva::MONTO_GARANTIA]);
         $datos = $request->validate([
             'actividad_reserva' => ['sometimes', 'required', 'string', Rule::exists('tipos_actividad', 'clave')->where('activo', true)],
             'modalidad_solicitante' => $esDirigente ? ['sometimes', 'string', 'in:socio,manual'] : ['exclude'],
@@ -103,6 +89,8 @@ class ArriendoController extends Controller
             'garantia_reserva' => $esDirigente ? ['nullable', 'integer', 'min:0', 'max:4294967295'] : ['exclude'],
             'numero_transaccion' => $esDirigente && ($request->integer('valor_arriendo') > 0 || $request->integer('garantia_reserva') > 0)
                 ? ['nullable', 'string', 'max:50'] : ['exclude'],
+            'comprobante' => $esDirigente && ($request->integer('valor_arriendo') > 0 || $request->integer('garantia_reserva') > 0)
+                ? ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'] : ['exclude'],
         ]);
 
         $actividad = isset($datos['actividad_reserva']) ? TipoActividad::where('clave', $datos['actividad_reserva'])->firstOrFail() : null;
@@ -110,7 +98,6 @@ class ArriendoController extends Controller
             abort_unless($esDirigente || in_array($actividad->clave, ['particular', 'grupo'], true), 403);
             $request->validate([
                 'grupo_id' => $actividad->clave === 'grupo' ? ['required', 'integer', 'exists:grupos,id'] : ['prohibited'],
-                'valor_arriendo' => $esDirigente && $actividad->clave !== 'particular' ? ['required', 'integer', 'in:0'] : ['nullable'],
             ]);
         }
 
@@ -156,12 +143,13 @@ class ArriendoController extends Controller
                 'grupo_id' => $datos['grupo_id'] ?? null,
                 'creado_por' => $usuario->id,
                 'aporte_variable' => true,
-                'valor_arriendo' => $esDirigente ? $datos['valor_arriendo'] : null,
+                'valor_arriendo' => Reserva::PRECIO_ARRIENDO,
                 'aporte_definido_por' => $esDirigente ? $usuario->id : null,
                 'aporte_definido_en' => $esDirigente ? now() : null,
-                'valor_garantia' => $esDirigente ? ($datos['garantia_reserva'] ?? null) : null,
+                'valor_garantia' => Reserva::MONTO_GARANTIA,
                 'vence_en' => now()->addHours(Parametro::entero('arriendo_plazo_confirmacion_horas')),
                 'numero_transaccion' => $datos['numero_transaccion'] ?? null,
+                'comprobante_arriendo_path' => isset($datos['comprobante']) ? $request->file('comprobante')->store('comprobantes/reservas', 'local') : null,
             ]);
 
             return redirect()->route($esDirigente ? 'reservas.index' : 'arriendos.index')->withInput(['operacion' => 'reserva_'.$reserva->id])->with('status', 'arriendo-solicitado');
@@ -182,24 +170,19 @@ class ArriendoController extends Controller
         ]);
     }
 
-    public function definirAporte(Request $request, Reserva $reserva)
+    public function aprobarSolicitud(Request $request, Reserva $reserva)
     {
-        $datos = $request->validate([
-            'valor_arriendo' => ['required', 'integer', 'min:0', 'max:4294967295'],
-            'garantia_reserva' => ['nullable', 'integer', 'min:0', 'max:4294967295'],
-        ]);
-
-        return DB::transaction(function () use ($request, $reserva, $datos) {
+        return DB::transaction(function () use ($request, $reserva) {
             DB::table('parametros')->where('clave', 'sede_hora_inicio')->update(['valor' => DB::raw('valor')]);
             Reserva::liberarVencidos();
             $reserva->refresh();
             abort_unless($reserva->tipo === 'arriendo', 404);
-            if (! $reserva->aporte_variable || $reserva->estado !== 'pendiente' || $reserva->valor_arriendo !== null) {
-                return back()->withInput()->withErrors(['arriendo' => 'El aporte solo puede definirse una vez, en una solicitud nueva pendiente y dentro de su plazo.']);
+            if (! $reserva->aporte_variable || $reserva->estado !== 'pendiente' || $reserva->aporte_definido_en) {
+                return back()->withInput()->withErrors(['arriendo' => 'Solo puedes aprobar una solicitud pendiente, dentro de su plazo y sin aprobación previa.']);
             }
             $reserva->update([
-                'valor_arriendo' => $datos['valor_arriendo'],
-                'valor_garantia' => $datos['garantia_reserva'] ?? null,
+                'valor_arriendo' => $reserva->valor_arriendo ?? Reserva::PRECIO_ARRIENDO,
+                'valor_garantia' => $reserva->valor_garantia ?? Reserva::MONTO_GARANTIA,
                 'aporte_definido_por' => $request->user()->id,
                 'aporte_definido_en' => now(),
             ]);
@@ -215,6 +198,7 @@ class ArriendoController extends Controller
             : ($request->user()->esSocioActivo() && $reserva->socio_id === $request->user()->socio->id), 403);
         $datos = $request->validate([
             'numero_transaccion' => ['required', 'string', 'max:50'],
+            'comprobante' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
         return DB::transaction(function () use ($request, $reserva, $datos) {
@@ -223,10 +207,14 @@ class ArriendoController extends Controller
             $reserva->refresh();
             $this->autorizarConsulta($request, $reserva);
             if (! $reserva->aporte_variable || $reserva->estado !== 'pendiente'
-                || $reserva->valor_arriendo === null || ($reserva->valor_arriendo <= 0 && $reserva->valor_garantia <= 0) || $reserva->comprobante_arriendo_path || $reserva->numero_transaccion) {
-                return back()->withInput()->withErrors(['arriendo' => 'Solo puedes registrar la transacción en una solicitud pendiente con montos definidos, total mayor que $0 y sin respaldo previo.']);
+                || $reserva->valor_arriendo === null || ! $reserva->aporte_definido_en
+                || ($reserva->valor_arriendo <= 0 && $reserva->valor_garantia <= 0) || $reserva->comprobante_arriendo_path) {
+                return back()->withInput()->withErrors(['arriendo' => 'Adjunta el comprobante después de la aprobación y definición de montos, dentro del plazo y sin respaldo previo.']);
             }
-            $reserva->update(['numero_transaccion' => $datos['numero_transaccion']]);
+            $reserva->update([
+                'numero_transaccion' => $datos['numero_transaccion'],
+                'comprobante_arriendo_path' => $request->file('comprobante')->store('comprobantes/reservas', 'local'),
+            ]);
 
             return back()->withInput($request->only('operacion'))->with('status', 'comprobante-adjuntado');
         });
@@ -245,31 +233,34 @@ class ArriendoController extends Controller
             }
 
             if ($reserva->aporte_variable) {
-                if ($reserva->valor_arriendo === null) {
-                    return back()->withInput()->withErrors(['arriendo' => 'Define el aporte antes de confirmar la reserva.']);
+                if ($reserva->valor_arriendo === null || ! $reserva->aporte_definido_en) {
+                    return back()->withInput()->withErrors(['arriendo' => 'Aprueba la solicitud antes de confirmar el pago.']);
                 }
-                if (($reserva->valor_arriendo > 0 || $reserva->valor_garantia > 0) && ! $reserva->numero_transaccion && (! $reserva->comprobante_arriendo_path
+                if (($reserva->valor_arriendo > 0 || $reserva->valor_garantia > 0) && (! $reserva->comprobante_arriendo_path
                     || ! Storage::disk('local')->exists($reserva->comprobante_arriendo_path))) {
-                    return back()->withInput()->withErrors(['arriendo' => 'Ingresa el número de transacción del total antes de confirmar.']);
+                    return back()->withInput()->withErrors(['arriendo' => 'Adjunta el comprobante del total antes de confirmar.']);
                 }
             }
-            $request->validate([
+            $datosPago = $request->validate([
+                'medio_pago' => $reserva->canal === 'ventanilla' ? ['sometimes', 'required', Rule::in(array_keys(\App\Models\Ingreso::MEDIOS))] : ['exclude'],
+                'talonario' => $reserva->canal === 'ventanilla' ? ['nullable', 'required_if:medio_pago,efectivo', 'string', 'max:30'] : ['exclude'],
                 'pago_verificado' => ! $reserva->aporte_variable || $reserva->valor_arriendo > 0 ? ['accepted'] : ['exclude'],
                 'garantia_verificada' => ! $reserva->aporte_variable || $reserva->valor_garantia > 0 ? ['accepted'] : ['exclude'],
             ]);
 
+            $medioPago = $datosPago['medio_pago'] ?? 'transferencia';
+            $talonario = $medioPago === 'efectivo' ? $datosPago['talonario'] : null;
+
             $reserva->update([
-                'estado' => 'confirmada',
-                'validado_en' => now(),
-                'validado_por' => $request->user()->id,
+                'estado' => 'confirmada', 'validado_en' => now(), 'validado_por' => $request->user()->id,
             ]);
-            if (! $reserva->aporte_variable || $reserva->valor_garantia > 0) Garantia::create([
-                'reserva_id' => $reserva->id,
-                'monto' => $reserva->valor_garantia,
-                'estado' => 'recibida',
-                'recibida_en' => now(),
-                'validado_por' => $request->user()->id,
+            if ($reserva->valor_garantia > 0) Garantia::create([
+                'reserva_id' => $reserva->id, 'monto' => $reserva->valor_garantia, 'estado' => 'recibida',
+                'recibida_en' => now(), 'validado_por' => $request->user()->id,
+                'registrada_en' => now(), 'registrada_por' => $request->user()->id,
+                'fecha_pago' => today(), 'medio_pago' => $medioPago, 'talonario' => $talonario,
             ]);
+            $reserva->registrarIngreso($request->user(), $medioPago, $talonario);
 
             return back()->withInput($request->only('operacion'))->with('status', 'arriendo-confirmado');
         });

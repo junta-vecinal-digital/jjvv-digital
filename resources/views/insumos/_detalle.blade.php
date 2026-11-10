@@ -4,11 +4,8 @@
     $valor = fn ($campo, $defecto = null) => $reintento ? old($campo, $defecto) : $defecto;
     $errors = $reintento ? $errors : new \Illuminate\Support\ViewErrorBag;
 @endphp
-@if ($gestion && in_array($solicitud->estado, ['pendiente', 'aprobado', 'entregado']))
-    <aside class="ui-notice" aria-label="Siguiente paso">
-        <h2 class="font-semibold">Siguiente paso</h2>
-        <p class="mt-1">{{ match ($solicitud->estado) { 'pendiente' => 'Revisa los datos y las unidades. Más abajo puedes definir las condiciones y aprobar el préstamo.', 'aprobado' => $solicitud->puedeEntregarse() ? 'Las unidades están reservadas. Registra su entrega cuando el solicitante las retire.' : 'Las unidades están reservadas. Adjunta y valida el comprobante antes de registrar la entrega.', 'entregado' => 'Al recibir todos los insumos, registra la devolución y las unidades dañadas, si corresponde.' } }}</p>
-    </aside>
+@if ($gestion && $solicitud->estado === 'aprobado' && ! $solicitud->puedeEntregarse())
+    <p class="ui-notice">{{ $solicitud->comprobante_path ? 'Pago pendiente de verificación.' : 'Falta el comprobante de pago.' }}</p>
 @endif
 <section class="ui-panel p-6 space-y-3">
     <p>Estado: <x-status-badge :state="$solicitud->estado" :label="\App\Models\SolicitudInsumo::ESTADOS[$solicitud->estado]" />@if ($solicitud->atrasado()) <strong class="text-red-600">· Atrasado</strong>@endif</p>
@@ -88,7 +85,7 @@
                             <input type="hidden" name="devoluciones[{{ $linea->id }}][cantidad_danada]" value="0" :disabled="condicion === 'danado'">
                         </div>
                     @endforeach
-                    <p class="mt-4">Confirma únicamente al recibir todas las unidades de todos los insumos. Las dañadas permanecerán fuera de servicio.</p>
+                    <p class="mt-4">Confirma al recibir todas las unidades. Las dañadas quedan fuera de servicio.</p>
                 </div>
                 <div class="ui-form-actions"><span></span><x-primary-button>Registrar devolución completa</x-primary-button></div>
             </form>

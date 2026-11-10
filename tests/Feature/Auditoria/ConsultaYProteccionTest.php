@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-10-17 10:00:00'));
     $this->presidenteAuditoria = User::factory()->create(['role' => 'presidente']);
     $this->tesoreroAuditoria = User::factory()->create(['role' => 'tesorero']);
-    $this->actingAs($this->presidenteAuditoria);
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
 });
 
 afterEach(function () {
@@ -94,10 +94,10 @@ test('rechaza filtros inválidos sin modificar el historial', function (array $f
     [['autor' => 999999], 'autor'], [['autor' => 'texto'], 'autor'],
 ]);
 
-test('solo presidente consulta auditoría aunque otro rol tenga acceso financiero', function (string $rol) {
+test('solo administrador consulta auditoría aunque otro rol tenga acceso financiero', function (string $rol) {
     $usuario = User::factory()->create(['role' => $rol]);
     $this->actingAs($usuario)->get(route('auditoria.index', ['modelo' => 'finanzas']))->assertForbidden();
-})->with(['secretario', 'tesorero', 'admin', 'vecino']);
+})->with(['presidente', 'secretario', 'tesorero', 'vecino']);
 
 test('sin sesión no se consulta auditoría', function () {
     auth()->logout();

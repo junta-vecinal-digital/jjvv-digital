@@ -16,7 +16,7 @@
                 <p>Ingreso por retención #{{ $ingreso->id }}: {{ $ingreso->estaAnulado() ? 'Anulado' : 'Vigente' }}</p>
             @endforeach
             @unless ($garantia->ingresos->contains(fn ($ingreso) => ! $ingreso->estaAnulado()))
-                <p>El ingreso de esta retención está anulado. Puedes volver a registrarlo conservando el monto y la resolución original.</p>
+                <p>El ingreso por retención está anulado.</p>
                 <form method="POST" action="{{ route('finanzas.garantias.registrar-retencion', $garantia) }}">
                     @csrf
             <input type="hidden" name="operacion" value="{{ $operacion }}">
@@ -26,15 +26,14 @@
         @endif
     </section>
 @endif
-@if ($esFinanciero && $garantia?->registrada_en && in_array($garantia->estado, ['recibida', 'por_devolver'], true))
+@if ($esFinanciero && $garantia && in_array($garantia->estado, ['recibida', 'por_devolver'], true))
     <section class="ui-panel p-6 space-y-4">
         <h3 class="text-lg font-semibold">Gestionar garantía</h3>
-        <p>La garantía no forma parte de los ingresos. Devolverla no descuenta nuevamente del saldo de caja.</p>
         <form method="POST" action="{{ route('finanzas.garantias.devolver', $garantia) }}" class="space-y-3" onsubmit="return confirm('¿Confirmar que ya devolviste el total de la garantía?')">
             @csrf
             <input type="hidden" name="operacion" value="{{ $operacion }}">
             <x-input-label for="fecha_devolucion_garantia_{{ $garantia->id }}" value="Fecha de devolución" />
-            <x-date-input id="fecha_devolucion_garantia_{{ $garantia->id }}" name="fecha_resolucion" :value="$valor('fecha_resolucion', now()->toDateString())" min="{{ $minFecha ?? $garantia->fecha_pago->toDateString() }}" max="{{ now()->toDateString() }}" required />
+            <x-date-input id="fecha_devolucion_garantia_{{ $garantia->id }}" name="fecha_resolucion" :value="$valor('fecha_resolucion', now()->toDateString())" min="{{ $minFecha ?? ($garantia->fecha_pago ?? $garantia->recibida_en)->toDateString() }}" max="{{ now()->toDateString() }}" required />
             <x-input-error :messages="$errors->get('fecha_resolucion')" />
             <x-primary-button>Registrar devolución total</x-primary-button>
         </form>
@@ -62,7 +61,15 @@
                     <textarea id="motivo_retencion_garantia_{{ $garantia->id }}" name="motivo_retencion" maxlength="500" rows="3" class="ui-input w-full" required>{{ $valor('motivo_retencion') }}</textarea>
                     <x-input-error :messages="$errors->get('motivo_retencion')" />
                 </div>
-                <p>Solo el monto retenido se sumará a ingresos. Confirma cuando hayas devuelto el saldo restante; si retienes toda la garantía, el saldo será $0.</p>
+                @unless($garantia->medio_pago)
+                    <div><x-input-label :for="'medio_historico_'.$garantia->id" value="Medio de recepción de la garantía" />
+                        <select id="medio_historico_{{ $garantia->id }}" name="medio_pago" class="ui-input w-full" required>
+                            <option value="">Seleccionar medio recibido</option>
+                            @foreach(\App\Models\Ingreso::MEDIOS as $medio => $nombre)<option value="{{ $medio }}">{{ $nombre }}</option>@endforeach
+                        </select><x-input-error :messages="$errors->get('medio_pago')" />
+                    </div>
+                @endunless
+                <p>Confirma cuando hayas devuelto el saldo restante.</p>
                 <x-primary-button>Registrar retención y devolución del saldo</x-primary-button>
             </form>
         </details>

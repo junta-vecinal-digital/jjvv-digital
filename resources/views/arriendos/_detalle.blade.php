@@ -4,11 +4,8 @@
     $valor = fn ($campo, $defecto = null) => $reintento ? old($campo, $defecto) : $defecto;
     $errors = $reintento ? $errors : new \Illuminate\Support\ViewErrorBag;
 @endphp
-@if ($esDirigente && $reserva->aporte_variable && $reserva->estado === 'pendiente')
-    <aside class="ui-notice" aria-label="Siguiente paso">
-        <h2 class="font-semibold">Siguiente paso</h2>
-        <p class="mt-1">{{ $reserva->valor_arriendo === null ? 'Define el aporte y la garantía acordados en el formulario de abajo.' : (($reserva->valor_arriendo > 0 || $reserva->valor_garantia > 0) && ! $reserva->comprobante_arriendo_path && ! $reserva->numero_transaccion ? 'Falta registrar el número de transacción del aporte.' : 'Revisa los antecedentes y utiliza el formulario de confirmación de más abajo.') }}</p>
-    </aside>
+@if ($esDirigente && $reserva->aporte_variable && $reserva->estado === 'pendiente' && $reserva->aporte_definido_en && ($reserva->valor_arriendo > 0 || $reserva->valor_garantia > 0) && ! $reserva->comprobante_arriendo_path)
+    <p class="ui-notice">Falta el comprobante de pago.</p>
 @endif
 <section class="ui-panel p-6 space-y-4">
     <p>Estado: <x-status-badge :state="$reserva->estado" :label="\App\Models\Reserva::ESTADOS[$reserva->estado] ?? $reserva->estado" /></p>
@@ -25,14 +22,14 @@
     @if ($reserva->tipo !== 'arriendo')
         <p>Actividad: {{ $reserva->motivo }} · Sin aporte</p>
     @elseif ($reserva->aporte_variable)
-        <p class="font-semibold">Aporte: {{ $reserva->valor_arriendo === null ? 'Pendiente de definir por presidente o secretario' : ($reserva->valor_arriendo == 0 ? '$0 · Reserva sin aporte' : '$'.number_format($reserva->valor_arriendo, 0, ',', '.')) }}</p>
+        <p class="font-semibold">Arriendo: {{ $reserva->valor_arriendo === null ? 'Pendiente de definir por presidente o secretario' : ($reserva->valor_arriendo == 0 ? '$0 · Reserva sin aporte' : '$'.number_format($reserva->valor_arriendo, 0, ',', '.')) }}</p>
     @else
-        <p>Arriendo histórico: ${{ number_format($reserva->valor_arriendo, 0, ',', '.') }} · Garantía: ${{ number_format($reserva->valor_garantia, 0, ',', '.') }}</p>
+        <p>Arriendo: ${{ number_format($reserva->valor_arriendo, 0, ',', '.') }} · Garantía: ${{ number_format($reserva->valor_garantia, 0, ',', '.') }}</p>
         <p class="font-semibold">Total: ${{ number_format($reserva->valor_arriendo + $reserva->valor_garantia, 0, ',', '.') }}</p>
     @endif
-    @if ($reserva->aporte_variable && $reserva->valor_garantia > 0)<p>Garantía acordada: ${{ number_format($reserva->valor_garantia, 0, ',', '.') }}</p>@endif
+    @if ($reserva->aporte_variable && $reserva->valor_garantia > 0)<p>Garantía: ${{ number_format($reserva->valor_garantia, 0, ',', '.') }}</p>@endif
     @if ($reserva->estado === 'pendiente')
-        <p>Plazo para validar: {{ $reserva->vence_en->format('d/m/Y H:i') }}. Sin validación, el horario se libera automáticamente.</p>
+        <p>Confirmar antes del {{ $reserva->vence_en->format('d/m/Y H:i') }}. Después se libera el horario.</p>
     @elseif ($reserva->estado === 'vencida')
         <p>La solicitud venció sin validación. El horario quedó liberado.</p>
     @endif
@@ -44,41 +41,47 @@
         <a class="underline" href="{{ route('arriendos.comprobante', $reserva) }}" target="_blank" rel="noopener">Ver comprobante del total</a>
     @endif
 </section>
-@if ($esDirigente && $reserva->aporte_variable && $reserva->estado === 'pendiente' && $reserva->valor_arriendo === null)
-    <form class="ui-panel p-6 space-y-4" method="POST" action="{{ route('arriendos.aporte', $reserva) }}">
+@if ($esDirigente && $reserva->aporte_variable && $reserva->estado === 'pendiente' && ! $reserva->aporte_definido_en)
+    <form class="ui-panel p-6 space-y-4" method="POST" action="{{ route('arriendos.aprobar', $reserva) }}">
         @csrf
         <input type="hidden" name="operacion" value="{{ $operacion }}">
-        <h3 class="text-lg font-semibold">Definir aporte y garantía</h3>
-        <p>Ingresa el monto acordado con el solicitante. $0 corresponde a una reserva sin aporte. El monto se fija una sola vez.</p>
-        <x-input-label for="valor_arriendo_{{ $reserva->id }}" value="Aporte acordado (CLP)" />
-        <x-text-input id="valor_arriendo_{{ $reserva->id }}" name="valor_arriendo" type="number" :value="$valor('valor_arriendo', 0)" min="0" max="4294967295" step="1" required />
-        <x-input-error :messages="$errors->get('valor_arriendo')" />
-        <x-input-label for="garantia_reserva_{{ $reserva->id }}" value="Garantía acordada (CLP)" />
-        <x-text-input id="garantia_reserva_{{ $reserva->id }}" name="garantia_reserva" type="number" :value="$valor('garantia_reserva', 0)" min="0" max="4294967295" step="1" required />
-        <x-input-error :messages="$errors->get('garantia_reserva')" />
-        <x-primary-button>Definir aporte y garantía</x-primary-button>
+        <h3 class="text-lg font-semibold">Aprobar solicitud</h3>
+        <x-primary-button>Aprobar solicitud</x-primary-button>
     </form>
 @endif
-@if ($reserva->aporte_variable && $reserva->estado === 'pendiente' && ($reserva->valor_arriendo > 0 || $reserva->valor_garantia > 0) && ! $reserva->comprobante_arriendo_path && ! $reserva->numero_transaccion && ($reserva->canal === 'ventanilla' ? $esDirigente : (auth()->user()->esSocioActivo() && $reserva->socio_id === auth()->user()->socio->id)))
-    <form class="ui-panel p-6 space-y-4" method="POST" action="{{ route('arriendos.comprobante.store', $reserva) }}">
+@if ($reserva->aporte_variable && $reserva->estado === 'pendiente' && ($reserva->valor_arriendo > 0 || $reserva->valor_garantia > 0) && $reserva->aporte_definido_en && $reserva->valor_arriendo !== null && ! $reserva->comprobante_arriendo_path && ($reserva->canal === 'ventanilla' ? $esDirigente : (auth()->user()->esSocioActivo() && $reserva->socio_id === auth()->user()->socio->id)))
+    <form class="ui-panel p-6 space-y-4" method="POST" enctype="multipart/form-data" action="{{ route('arriendos.comprobante.store', $reserva) }}">
         @csrf
         <input type="hidden" name="operacion" value="{{ $operacion }}">
         <x-datos-transferencia :monto="$reserva->valor_arriendo + $reserva->valor_garantia" />
         <x-input-label :for="'transaccion_'.$reserva->id" value="Número de transacción" />
-        <x-text-input :id="'transaccion_'.$reserva->id" name="numero_transaccion" maxlength="50" :value="$valor('numero_transaccion')" required />
+        <x-text-input :id="'transaccion_'.$reserva->id" name="numero_transaccion" maxlength="50" :value="$valor('numero_transaccion', $reserva->numero_transaccion)" required />
         <x-input-error :messages="$errors->get('numero_transaccion')" />
-        <x-primary-button>Guardar número de transacción</x-primary-button>
+        <x-input-label :for="'archivo_'.$reserva->id" value="Comprobante del total (PDF, JPG o PNG, máximo 5 MB)" />
+        <x-file-input :id="'archivo_'.$reserva->id" name="comprobante" accept=".pdf,.jpg,.jpeg,.png" required />
+        <x-input-error :messages="$errors->get('comprobante')" />
+        <x-primary-button>Enviar comprobante para revisión</x-primary-button>
     </form>
 @endif
 @if ($volverFinanzas) @include('finanzas._garantia', ['garantia' => $reserva->garantia, 'esFinanciero' => $esFinanciero]) @endif
-@if ($esDirigente && $reserva->tipo === 'arriendo' && $reserva->estado === 'pendiente' && (! $reserva->aporte_variable || ($reserva->valor_arriendo !== null && (($reserva->valor_arriendo == 0 && $reserva->valor_garantia <= 0) || $reserva->comprobante_arriendo_path || $reserva->numero_transaccion))))
-    <form class="ui-panel p-6 space-y-4" method="POST" action="{{ route('arriendos.confirmar', $reserva) }}">
+@if ($esDirigente && $reserva->tipo === 'arriendo' && $reserva->estado === 'pendiente' && (! $reserva->aporte_variable || ($reserva->valor_arriendo !== null && (($reserva->valor_arriendo == 0 && $reserva->valor_garantia <= 0) || $reserva->comprobante_arriendo_path))))
+    <form class="ui-panel p-6 space-y-4" method="POST" action="{{ route('arriendos.confirmar', $reserva) }}" x-data="{ medio: @js($valor('medio_pago', 'transferencia')) }">
         @csrf
         <input type="hidden" name="operacion" value="{{ $operacion }}">
-        <h3 class="text-lg font-semibold">Confirmar reserva</h3>
+        <h3 class="text-lg font-semibold">Verificar pago y confirmar</h3>
+        @if($reserva->canal === 'ventanilla')
+            <div><x-input-label :for="'medio_pago_'.$reserva->id" value="Medio de pago recibido" />
+                <select id="medio_pago_{{ $reserva->id }}" name="medio_pago" x-model="medio" class="ui-input w-full" required>
+                    @foreach(\App\Models\Ingreso::MEDIOS as $clave => $nombre)<option value="{{ $clave }}">{{ $nombre }}</option>@endforeach
+                </select><x-input-error :messages="$errors->get('medio_pago')" />
+            </div>
+            <div x-show="medio === 'efectivo'"><x-input-label :for="'talonario_'.$reserva->id" value="Número de talonario" />
+                <x-text-input :id="'talonario_'.$reserva->id" name="talonario" :value="$valor('talonario')" x-bind:disabled="medio !== 'efectivo'" x-bind:required="medio === 'efectivo'" maxlength="30" />
+                <x-input-error :messages="$errors->get('talonario')" />
+            </div>
+        @endif
         @if (! $reserva->aporte_variable || $reserva->valor_arriendo > 0)
-            <p>Revisa la transacción y verifica el aporte recibido antes de confirmar.</p>
-            <label class="flex gap-2"><input type="checkbox" name="pago_verificado" value="1" required @checked($valor('pago_verificado'))> Aporte verificado</label>
+            <label class="flex gap-2"><input type="checkbox" name="pago_verificado" value="1" required @checked($valor('pago_verificado'))> Arriendo verificado</label>
             <x-input-error :messages="$errors->get('pago_verificado')" />
         @else
             <p>La reserva puede confirmarse sin aporte.</p>
@@ -87,7 +90,7 @@
             <label class="flex gap-2"><input type="checkbox" name="garantia_verificada" value="1" required @checked($valor('garantia_verificada'))> Pago de la garantía verificado</label>
             <x-input-error :messages="$errors->get('garantia_verificada')" />
         @endif
-        <x-primary-button>Confirmar reserva</x-primary-button>
+        <x-primary-button>Confirmar pago y reserva</x-primary-button>
     </form>
 @endif
 @if (($esDirigente || (auth()->user()->esSocioActivo() && $reserva->socio_id === auth()->user()->socio->id)) && in_array($reserva->estado, \App\Models\Reserva::ESTADOS_OCUPAN, true))

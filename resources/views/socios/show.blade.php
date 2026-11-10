@@ -34,9 +34,7 @@
             @endif
             @if (session('status') === 'socio-por_firmar')
                 <div role="status" class="rounded-lg bg-brand-50 p-4 text-sm text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                    Recuerda habilitar horas disponibles para la firma del libro en la
-                    <a href="{{ route('agenda.index') }}" class="font-medium underline">Agenda de firmas</a>.
-                    Los horarios públicos de atención no crean estas citas automáticamente.
+                    El vecino debe acudir en horario de atención para firmar el libro. Confirma la firma para activar su ficha.
                 </div>
             @endif
             

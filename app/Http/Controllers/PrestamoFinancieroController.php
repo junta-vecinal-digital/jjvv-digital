@@ -23,35 +23,6 @@ class PrestamoFinancieroController extends Controller
         return view('finanzas.insumos.show', ['solicitud' => $solicitud->load(['lineas', 'ingresos', 'garantiaRecibida.ingresos'])]);
     }
 
-    public function registrar(Request $request, SolicitudInsumo $solicitud)
-    {
-        return DB::transaction(function () use ($request, $solicitud) {
-            $this->bloquear($solicitud);
-            if ($solicitud->pago_registrado_en || $solicitud->ingresos()->exists() || $solicitud->garantiaRecibida()->exists()) {
-                throw ValidationException::withMessages(['finanzas' => 'La recepción ya fue registrada. Si anulaste el ingreso, usa Volver a registrar cobro.']);
-            }
-            if ($solicitud->monto == 0 && $solicitud->garantia == 0) {
-                throw ValidationException::withMessages(['finanzas' => 'Un préstamo gratuito sin garantía no genera movimientos financieros.']);
-            }
-            if (! $solicitud->pago_validado_en) {
-                throw ValidationException::withMessages(['finanzas' => 'Presidente o secretario debe validar primero el pago.']);
-            }
-            $solicitud->update(['pago_registrado_en' => now(), 'pago_registrado_por' => $request->user()->id]);
-            if ($solicitud->monto > 0) $this->crearIngreso($solicitud, $request->user()->id);
-            if ($solicitud->garantia > 0) {
-                Garantia::create([
-                    'solicitud_insumo_id' => $solicitud->id, 'monto' => $solicitud->garantia,
-                    'estado' => $solicitud->estado === 'devuelto' ? 'por_devolver' : 'recibida',
-                    'recibida_en' => $solicitud->pago_validado_en, 'validado_por' => $solicitud->pago_validado_por,
-                    'registrada_en' => now(), 'registrada_por' => $request->user()->id,
-                    'fecha_pago' => $solicitud->fecha_pago, 'medio_pago' => $solicitud->medio_pago,
-                    'talonario' => $solicitud->talonario,
-                ]);
-            }
-            return back()->with('status', 'Recepción registrada: el aporte es ingreso y la garantía se conserva separada.');
-        });
-    }
-
     public function reingresar(Request $request, SolicitudInsumo $solicitud)
     {
         return DB::transaction(function () use ($request, $solicitud) {
@@ -60,7 +31,7 @@ class PrestamoFinancieroController extends Controller
                 throw ValidationException::withMessages(['finanzas' => 'Solo puedes volver a registrar un aporte positivo recibido cuyo ingreso esté anulado.']);
             }
             $this->crearIngreso($solicitud, $request->user()->id);
-            return back()->with('status', 'Aporte registrado nuevamente. La recepción original y la garantía se conservan.');
+            return back()->with('status', 'Cobro reingresado.');
         });
     }
 

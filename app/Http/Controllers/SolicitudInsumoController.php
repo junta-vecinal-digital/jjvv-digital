@@ -102,9 +102,9 @@ class SolicitudInsumoController extends Controller
                     ]);
                     $this->entregar($request, $solicitud);
                 }
-                return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', $solicitud->estado === 'entregado' ? 'Préstamo registrado y entregado.' : 'Préstamo registrado y aprobado. Las unidades quedaron reservadas.');
+                return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', $solicitud->estado === 'entregado' ? 'Préstamo entregado.' : 'Préstamo aprobado.');
             }
-            return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', 'La directiva revisará la solicitud y se contactará con usted para coordinar la reserva');
+            return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', 'Solicitud enviada. La directiva se contactará contigo.');
         });
     }
 
@@ -159,7 +159,7 @@ class SolicitudInsumoController extends Controller
                 'estado' => 'aprobado',
                 'aprobado_por' => $request->user()->id, 'aprobado_en' => now(),
             ]);
-            return back()->withInput($request->only('operacion'))->with('status', 'Solicitud aprobada. Todas las unidades quedaron reservadas.');
+            return back()->withInput($request->only('operacion'))->with('status', 'Solicitud aprobada.');
         });
     }
 
@@ -191,7 +191,7 @@ class SolicitudInsumoController extends Controller
                 $linea->update(['prestamo_id' => $prestamo->id]);
             }
             $solicitud->update(['estado' => 'entregado', 'fecha_entrega' => $datos['fecha_entrega'], 'entregado_por' => $request->user()->id]);
-            return back()->withInput($request->only('operacion'))->with('status', 'Entrega completa registrada. Las unidades siguen ocupadas hasta su devolución.');
+            return back()->withInput($request->only('operacion'))->with('status', 'Entrega registrada.');
         });
     }
 
@@ -222,7 +222,7 @@ class SolicitudInsumoController extends Controller
             $solicitud->update(['estado' => 'devuelto', 'fecha_devolucion' => $datos['fecha_devolucion'], 'devuelto_por' => $request->user()->id]);
             $garantia = $solicitud->garantiaRecibida()->first();
             if ($garantia?->estado === 'recibida') $garantia->update(['estado' => 'por_devolver']);
-            return back()->withInput($request->only('operacion'))->with('status', 'Devolución completa registrada. Las unidades dañadas quedan fuera de servicio.');
+            return back()->withInput($request->only('operacion'))->with('status', 'Devolución registrada.');
         });
     }
 
@@ -246,7 +246,7 @@ class SolicitudInsumoController extends Controller
             $datos['talonario'] = $datos['medio_pago'] === 'efectivo' ? $datos['talonario'] : null;
             $datos['numero_transaccion'] = $datos['medio_pago'] === 'transferencia' ? ($datos['numero_transaccion'] ?? null) : null;
             $solicitud->update($datos);
-            return back()->withInput($request->only('operacion'))->with('status', 'Comprobante guardado. Pendiente de validación por presidente o secretario.');
+            return back()->withInput($request->only('operacion'))->with('status', 'Comprobante enviado.');
         });
     }
 
@@ -259,11 +259,12 @@ class SolicitudInsumoController extends Controller
                 throw ValidationException::withMessages(['pago' => 'Debe existir un comprobante pendiente de validar.']);
             }
             $solicitud->update(['pago_validado_en' => now(), 'pago_validado_por' => $request->user()->id]);
+            $solicitud->registrarRecepcion($request->user());
             if ($solicitud->canal === 'ventanilla' && $request->boolean('entregar_ahora')) {
                 $this->entregar($request, $solicitud);
-                return back()->withInput($request->only('operacion'))->with('status', 'Pago validado y entrega registrada. El ingreso queda pendiente en Finanzas.');
+                return back()->withInput($request->only('operacion'))->with('status', 'Pago y entrega registrados.');
             }
-            return back()->withInput($request->only('operacion'))->with('status', 'Pago validado. Puedes registrar la entrega; el ingreso se aprobará por separado en Finanzas.');
+            return back()->withInput($request->only('operacion'))->with('status', 'Pago verificado.');
         });
     }
 

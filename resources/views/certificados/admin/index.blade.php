@@ -9,12 +9,18 @@
 
     <div class="py-6">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+            <nav class="ui-tabs" aria-label="Certificados por etapa">
+                @foreach(['pendientes' => 'Pendientes', 'emitidos' => 'Emitidos', 'historial' => 'Historial'] as $clave => $texto)
+                    <a href="{{ route('admin.certificados.index', ['seccion' => $clave]) }}" @if($seccion === $clave) aria-current="page" @endif>{{ $texto }}</a>
+                @endforeach
+            </nav>
 
             <form method="GET" class="flex flex-wrap gap-2 px-4 sm:px-0">
+                <input type="hidden" name="seccion" value="{{ $seccion }}">
                 <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Nombre, RUT o folio" class="{{ $cls }}">
                 <select name="estado" class="{{ $cls }}">
                     <option value="">Todos los estados</option>
-                    @foreach (\App\Models\Certificado::ESTADOS as $valor => $etiqueta)
+                    @foreach (array_intersect_key(\App\Models\Certificado::ESTADOS, array_flip(match ($seccion) { 'pendientes' => ['solicitado'], 'emitidos' => ['emitido'], default => ['rechazado', 'anulado'] })) as $valor => $etiqueta)
                         <option value="{{ $valor }}" @selected(request('estado') === $valor)>{{ $etiqueta }}</option>
                     @endforeach
                 </select>

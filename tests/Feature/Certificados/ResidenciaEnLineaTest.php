@@ -3,12 +3,15 @@
 use App\Models\Certificado;
 use App\Models\DescargaCertificado;
 use App\Models\Ingreso;
-use App\Models\Parametro;
 use App\Models\Socio;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(fn () => Storage::fake('local'));
+beforeEach(function () {
+    $this->withoutVite();
+    Storage::fake('local');
+});
 
 function socioActivo(): User
 {
@@ -38,22 +41,22 @@ function solicitudResidencia(User $usuario): array
         'direccion' => 'Calle 1',
         'dirigido_a' => 'Banco',
         'numero_transaccion' => 'TRX-001',
+        'comprobante' => UploadedFile::fake()->create('transferencia.pdf', 10, 'application/pdf'),
     ];
 }
 
-test('la solicitud de residencia con aporte exige transacción y acepta el número sin archivo', function () {
+test('residencia exige número y archivo de transferencia antes de crear la solicitud', function () {
     $usuario = socioActivo();
-    Parametro::where('clave', 'certificado_residencia_valor')->update(['valor' => '1000']);
-
     $datos = solicitudResidencia($usuario);
-    unset($datos['numero_transaccion']);
-
-    $this->actingAs($usuario)->post('/certificados', $datos)->assertSessionHasErrors('numero_transaccion');
+    unset($datos['numero_transaccion'], $datos['comprobante']);
+    $this->actingAs($usuario)->post('/certificados', $datos)->assertSessionHasErrors(['numero_transaccion', 'comprobante']);
+    $this->post('/certificados', $datos + ['numero_transaccion' => 'TRX-001'])->assertSessionHasErrors('comprobante');
     $this->assertDatabaseCount('certificados', 0);
-    $this->post('/certificados', $datos + ['numero_transaccion' => 'TRX-001'])->assertSessionHasNoErrors();
-    expect(Certificado::sole()->numero_transaccion)->toBe('TRX-001')
-        ->and(Certificado::sole()->comprobante_path)->toBeNull();
     expect(Storage::disk('local')->allFiles())->toBe([]);
+    $this->post('/certificados', solicitudResidencia($usuario))->assertSessionHasNoErrors();
+    $certificado = Certificado::sole();
+    expect($certificado->numero_transaccion)->toBe('TRX-001')->and((int) $certificado->aporte)->toBe(1000);
+    Storage::disk('local')->assertExists($certificado->comprobante_path);
 });
 
 test('emitir sin confirmar el pago no es posible', function () {
@@ -73,7 +76,7 @@ test('emitir sin confirmar el pago no es posible', function () {
         ])->assertSessionHasErrors('pago_verificado');
 });
 
-test('emitir valida el pago y tesorero aprueba el ingreso por separado', function () {
+test('emitir registra automáticamente un único ingreso incluso si emite el secretario', function () {
     $usuario = socioActivo();
     $this->actingAs($usuario)->post('/certificados', solicitudResidencia($usuario));
 
@@ -89,16 +92,15 @@ test('emitir valida el pago y tesorero aprueba el ingreso por separado', functio
         'pago_verificado' => '1',
     ]);
 
-    $this->assertDatabaseCount('ingresos', 0);
-    $this->post(route('ingresos.certificados.registrar', $certificado))->assertForbidden();
+    $this->assertDatabaseCount('ingresos', 1);
+    expect(Ingreso::sole()->registrado_por)->toBe($secretario->id);
     expect($certificado->fresh()->estado)->toBe('emitido');
     $tesorero = User::factory()->create(['role' => 'tesorero']);
-    $this->actingAs($tesorero)->post(route('ingresos.certificados.registrar', $certificado))->assertSessionHasNoErrors();
-    $this->post(route('ingresos.certificados.registrar', $certificado))->assertSessionHasNoErrors();
+    $this->actingAs($tesorero)->get(route('ingresos.index'))->assertOk()->assertDontSee('Ingresos por aprobar');
     $this->assertDatabaseCount('ingresos', 1);
     $ingreso = Ingreso::where('certificado_id', $certificado->id)->first();
     expect($ingreso)->not->toBeNull()
-        ->and($ingreso->monto)->toBe(Parametro::entero('certificado_residencia_valor'))
+        ->and($ingreso->monto)->toBe(1000)
         ->and($ingreso->concepto)->toBe('certificados');
 });
 
@@ -138,4 +140,39 @@ test('descargar fuera del plazo devuelve 410', function () {
     ])->save();
 
     $this->actingAs($usuario)->get("/certificados/{$certificado->id}/pdf")->assertStatus(410);
+});
+
+
+test('no se genera PDF de solicitudes pendientes o rechazadas', function (string $estado) {
+    $certificado = Certificado::create([
+        'tipo' => 'residencia', 'nombre_solicitante' => 'Titular de prueba', 'rut_solicitante' => '12345678-5',
+        'direccion' => 'Calle 1', 'dirigido_a' => 'Municipalidad', 'aporte' => 1000,
+    ]);
+    $certificado->forceFill(['estado' => $estado])->save();
+    $this->actingAs(User::factory()->create(['role' => 'secretario']))
+        ->get(route('admin.certificados.pdf', $certificado))->assertNotFound();
+    $this->get(route('admin.certificados.show', $certificado))->assertOk()
+        ->assertDontSee(route('admin.certificados.pdf', $certificado))->assertDontSee('Ver borrador');
+})->with(['solicitado', 'rechazado']);
+
+test('la gestión de certificados separa pendientes emitidos e historial', function () {
+    foreach (['solicitado', 'emitido', 'rechazado', 'anulado'] as $indice => $estado) {
+        $certificado = Certificado::create([
+            'tipo' => 'residencia', 'nombre_solicitante' => 'Titular '.$estado, 'rut_solicitante' => '12345678-5',
+            'direccion' => 'Calle 1', 'dirigido_a' => 'Municipalidad', 'aporte' => 1000,
+        ]);
+        $certificado->forceFill([
+            'estado' => $estado,
+            'folio' => in_array($estado, ['emitido', 'anulado']) ? now()->year.'-'.str_pad($indice + 1, 4, '0', STR_PAD_LEFT) : null,
+            'fecha_emision' => in_array($estado, ['emitido', 'anulado']) ? today() : null,
+            'fecha_vencimiento' => in_array($estado, ['emitido', 'anulado']) ? today()->addDays(90) : null,
+        ])->save();
+    }
+    $this->actingAs(User::factory()->create(['role' => 'presidente']));
+    $this->get(route('admin.certificados.index'))->assertOk()
+        ->assertViewHas('certificados', fn ($lista) => $lista->pluck('estado')->all() === ['solicitado']);
+    $this->get(route('admin.certificados.index', ['seccion' => 'emitidos']))->assertOk()
+        ->assertViewHas('certificados', fn ($lista) => $lista->pluck('estado')->all() === ['emitido']);
+    $this->get(route('admin.certificados.index', ['seccion' => 'historial']))->assertOk()
+        ->assertViewHas('certificados', fn ($lista) => $lista->count() === 2 && $lista->every(fn ($c) => in_array($c->estado, ['rechazado', 'anulado'], true)));
 });

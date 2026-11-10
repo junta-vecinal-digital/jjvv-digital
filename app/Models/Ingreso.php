@@ -14,7 +14,7 @@ class Ingreso extends Model
 
     /** Conceptos de ingreso (RFS-58). */
     public const CONCEPTOS = [
-        'arriendo' => 'Aporte por uso de sede (histórico)',
+        'arriendo' => 'Arriendo de sede',
         'aporte_reserva' => 'Aporte por reserva de sede',
         'prestamo_insumos' => 'Aporte por préstamo de insumos',
         'cuota_socios' => 'Aporte de socios',

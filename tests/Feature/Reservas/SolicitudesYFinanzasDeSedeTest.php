@@ -7,6 +7,7 @@ use App\Models\Parametro;
 use App\Models\Reserva;
 use App\Models\Socio;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -59,6 +60,8 @@ function reservaBloque3b(Socio $socio, array $cambios = []): Reserva
         'inicio' => now()->addDays(5)->setTime(10, 0),
         'fin' => now()->addDays(5)->setTime(12, 0),
         'motivo' => 'Arriendo de sede',
+        'canal' => 'en_linea',
+        'aporte_definido_en' => now(),
         'aporte_variable' => false, // Casos históricos: conservan el pago y la garantía originales.
         'socio_id' => $socio->id,
         'creado_por' => $socio->user_id,
@@ -79,10 +82,10 @@ function confirmarBloque3b($caso, Reserva $reserva): void
 
 function registrarBloque3b($caso, Reserva $reserva): void
 {
-    $caso->post(route('finanzas.arriendos.registrar', $reserva), [
-        'fecha_pago' => now()->toDateString(),
-        'medio_pago' => 'transferencia',
-    ])->assertSessionHasNoErrors()->assertRedirect();
+    if ($reserva->ingresos()->exists() && ! $reserva->ingresos()->vigentes()->exists()) {
+        $caso->post(route('finanzas.arriendos.reingresar', $reserva))->assertSessionHasNoErrors();
+    }
+    $caso->assertDatabaseHas('ingresos', ['reserva_id' => $reserva->id, 'anulado_en' => null]);
 }
 
 test('el socio solicita sin suplantar al responsable ni definir el aporte o la garantía', function () {
@@ -97,8 +100,8 @@ test('el socio solicita sin suplantar al responsable ni definir el aporte o la g
         ->and($reserva->socio_id)->toBe($this->socio3b->id)
         ->and($reserva->creado_por)->toBe($this->socio3b->user_id)
         ->and($reserva->aporte_variable)->toBeTrue()
-        ->and($reserva->valor_arriendo)->toBeNull()
-        ->and($reserva->valor_garantia)->toBeNull()
+        ->and($reserva->valor_arriendo)->toBe(40000)
+        ->and($reserva->valor_garantia)->toBe(40000)
         ->and($reserva->vence_en->equalTo(now()->addHours(48)))->toBeTrue();
     expect($reserva->comprobante_arriendo_path)->toBeNull();
     expect(Storage::disk('local')->allFiles())->toBe([]);
@@ -147,21 +150,29 @@ test('la transacción posterior es obligatoria de texto y de hasta 50 caracteres
     };
     $reserva = reservaBloque3b($this->socio3b, ['aporte_variable' => true, 'canal' => 'en_linea', 'valor_garantia' => null, 'comprobante_arriendo_path' => null]);
     Storage::disk('local')->delete('comprobantes/arriendos/total.pdf');
-    $this->actingAs($this->socio3b->user)->post(route('arriendos.comprobante.store', $reserva), ['numero_transaccion' => $transaccion])
+    $this->actingAs($this->socio3b->user)->post(route('arriendos.comprobante.store', $reserva), ['numero_transaccion' => $transaccion, 'comprobante' => UploadedFile::fake()->create('sede.pdf', 10, 'application/pdf')])
         ->assertRedirect()->assertSessionHasErrors('numero_transaccion');
     expect($reserva->fresh()->numero_transaccion)->toBeNull()->and($reserva->comprobante_arriendo_path)->toBeNull();
     expect(Storage::disk('local')->allFiles())->toBe([]);
 })->with(['ausente', 'tipo inválido', 'demasiado larga']);
 
-test('el titular registra una transacción sin archivo y no puede reemplazarla', function () {
-    $reserva = reservaBloque3b($this->socio3b, ['aporte_variable' => true, 'canal' => 'en_linea', 'comprobante_arriendo_path' => null]);
+test('el titular adjunta el archivo tras aprobación y no puede reemplazarlo', function () {
+    $reserva = reservaBloque3b($this->socio3b, ['aporte_variable' => true, 'comprobante_arriendo_path' => null]);
     Storage::disk('local')->delete('comprobantes/arriendos/total.pdf');
     $this->actingAs($this->socio3b->user)->post(route('arriendos.comprobante.store', $reserva), [
         'numero_transaccion' => str_repeat('A', 50),
+    ])->assertSessionHasErrors('comprobante');
+    expect($reserva->fresh()->numero_transaccion)->toBeNull();
+    $this->post(route('arriendos.comprobante.store', $reserva), [
+        'numero_transaccion' => str_repeat('A', 50), 'comprobante' => UploadedFile::fake()->create('sede.pdf', 10, 'application/pdf'),
     ])->assertSessionHasNoErrors();
-    $this->post(route('arriendos.comprobante.store', $reserva), ['numero_transaccion' => 'OTRA'])->assertSessionHasErrors('arriendo');
-    expect($reserva->fresh()->numero_transaccion)->toBe(str_repeat('A', 50))->and($reserva->comprobante_arriendo_path)->toBeNull();
-    expect(Storage::disk('local')->allFiles())->toBe([]);
+    $path = $reserva->fresh()->comprobante_arriendo_path;
+    $this->post(route('arriendos.comprobante.store', $reserva), [
+        'numero_transaccion' => 'OTRA', 'comprobante' => UploadedFile::fake()->create('otro.pdf', 10, 'application/pdf'),
+    ])->assertSessionHasErrors('arriendo');
+    expect($reserva->fresh()->numero_transaccion)->toBe(str_repeat('A', 50))->and($reserva->comprobante_arriendo_path)->toBe($path);
+    Storage::disk('local')->assertExists($path);
+    expect(Storage::disk('local')->allFiles())->toHaveCount(1);
 });
 
 test('una solicitud pendiente bloquea la superposición pero permite el bloque contiguo', function () {
@@ -190,7 +201,7 @@ test('el aporte manual y el plazo se conservan sin depender de la antigua tarifa
     $this->assertDatabaseCount('reservas', 2);
 });
 
-test('solo presidente o secretario confirma ambos pagos sin crear ingreso financiero', function (string $rol) {
+test('presidente o secretario confirma ambos pagos y crea ingreso automáticamente', function (string $rol) {
     $reserva = reservaBloque3b($this->socio3b);
     $usuario = User::factory()->create(['role' => $rol]);
     $this->actingAs($usuario);
@@ -202,7 +213,7 @@ test('solo presidente o secretario confirma ambos pagos sin crear ingreso financ
     expect($reserva->fresh()->estado)->toBe('confirmada')
         ->and($reserva->fresh()->validado_por)->toBe($usuario->id)
         ->and($garantia->monto)->toBe(40000)->and($garantia->estado)->toBe('recibida');
-    $this->assertDatabaseCount('ingresos', 0);
+    $this->assertDatabaseCount('ingresos', 1);
     $this->post(route('arriendos.confirmar', $reserva), ['pago_verificado' => 1, 'garantia_verificada' => 1])
         ->assertSessionHasErrors('arriendo');
     $this->assertDatabaseCount('garantias', 1);
@@ -256,33 +267,23 @@ test('el comprobante y detalle solo son visibles para titular dirigentes y tesor
     $this->get(route('arriendos.comprobante', $reserva))->assertOk();
 });
 
-test('finanzas registra solo el arriendo validado y separa la garantía sin duplicar ingresos', function (string $rol) {
+test('finanzas consulta el ingreso automático sin un segundo registro', function (string $rol) {
     $reserva = reservaBloque3b($this->socio3b);
-    $this->post(route('finanzas.arriendos.registrar', $reserva), ['fecha_pago' => now()->toDateString(), 'medio_pago' => 'transferencia'])
-        ->assertStatus(422);
     confirmarBloque3b($this, $reserva);
-    $usuario = User::factory()->create(['role' => $rol]);
-    $this->actingAs($usuario);
-    registrarBloque3b($this, $reserva);
-    expect(Ingreso::sole()->concepto)->toBe('arriendo')->and(Ingreso::sole()->monto)->toBe(40000)
-        ->and(Ingreso::sole()->registrado_por)->toBe($usuario->id)
-        ->and(Ingreso::saldoCaja())->toBe(40000)
-        ->and($reserva->fresh()->garantia->registrada_por)->toBe($usuario->id);
-    $this->post(route('finanzas.arriendos.registrar', $reserva), ['fecha_pago' => now()->toDateString(), 'medio_pago' => 'transferencia'])
-        ->assertSessionHasErrors('finanzas');
+    $this->actingAs(User::factory()->create(['role' => $rol]));
+    expect(Ingreso::sole()->monto)->toBe(40000)->and(Ingreso::sole()->registrado_por)->toBe($this->presidente3b->id)
+        ->and(Ingreso::saldoCaja())->toBe(40000)->and($reserva->fresh()->garantia->registrada_en)->not->toBeNull();
+    $this->post(route('finanzas.arriendos.reingresar', $reserva))->assertSessionHasErrors('finanzas');
+    $this->post('/finanzas/arriendos/'.$reserva->id.'/registrar')->assertNotFound();
+    $this->get(route('ingresos.index'))->assertOk()->assertDontSee('Ingresos por aprobar');
     $this->assertDatabaseCount('ingresos', 1);
-    $this->get(route('finanzas.arriendos.index'))->assertOk();
-    $this->get(route('ingresos.index'))->assertOk();
 })->with(['presidente', 'tesorero']);
 
-test('efectivo exige talonario y transferencias reutilizan el comprobante', function () {
+test('confirmar reutiliza el comprobante del total y no suma la garantía al saldo', function () {
     $reserva = reservaBloque3b($this->socio3b);
     confirmarBloque3b($this, $reserva);
-    $datos = ['fecha_pago' => now()->toDateString(), 'medio_pago' => 'efectivo'];
-    $this->post(route('finanzas.arriendos.registrar', $reserva), $datos)->assertSessionHasErrors('talonario');
-    $this->post(route('finanzas.arriendos.registrar', $reserva), $datos + ['talonario' => 'T-3B'])
-        ->assertSessionHasNoErrors();
-    expect(Ingreso::sole()->talonario)->toBe('T-3B');
+    expect(Ingreso::sole()->comprobante_path)->toBe($reserva->comprobante_arriendo_path)
+        ->and(Ingreso::sole()->medio_pago)->toBe('transferencia')->and(Ingreso::saldoCaja())->toBe(40000);
 });
 
 test('anular el pago permite registrarlo nuevamente sin duplicar la garantía', function () {
@@ -364,13 +365,13 @@ test('retención rechaza montos imposibles falta de motivo y fechas inválidas s
     'anterior al pago' => [['fecha_resolucion' => '2000-01-01'], 'fecha_resolucion'],
 ]);
 
-test('una garantía sin registro financiero no puede devolverse ni retenerse', function () {
+test('una garantía histórica recibida puede resolverse sin aprobación contable posterior', function () {
     $reserva = reservaBloque3b($this->socio3b);
     confirmarBloque3b($this, $reserva);
     $garantia = $reserva->fresh()->garantia;
-    $this->post(route('finanzas.garantias.devolver', $garantia), ['fecha_resolucion' => now()->toDateString()])->assertSessionHasErrors('finanzas');
-    $this->post(route('finanzas.garantias.retener', $garantia), ['fecha_resolucion' => now()->toDateString(), 'monto_retenido' => 100, 'motivo_retencion' => 'Daños'])->assertSessionHasErrors('finanzas');
-    $this->assertDatabaseCount('ingresos', 0);
+    $garantia->update(['registrada_en' => null, 'fecha_pago' => null]);
+    $this->post(route('finanzas.garantias.devolver', $garantia), ['fecha_resolucion' => today()->toDateString()])->assertSessionHasNoErrors();
+    expect($garantia->fresh()->estado)->toBe('devuelta')->and(Ingreso::saldoCaja())->toBe(40000);
 });
 
 test('anular y registrar nuevamente una retención conserva la devolución y no duplica ingresos vigentes', function () {
@@ -396,11 +397,11 @@ test('finanzas está restringido a presidente y tesorero', function (string $rol
     $garantia = $reserva->fresh()->garantia;
     $this->actingAs(User::factory()->create(['role' => $rol]));
     $this->get(route('finanzas.arriendos.index'))->assertForbidden();
-    $this->post(route('finanzas.arriendos.registrar', $reserva), [])->assertForbidden();
+    $this->post(route('finanzas.arriendos.reingresar', $reserva), [])->assertForbidden();
     foreach (['por-devolver', 'devolver', 'retener', 'registrar-retencion'] as $accion) {
         $this->post(route('finanzas.garantias.'.$accion, $garantia), [])->assertForbidden();
     }
-    $this->assertDatabaseCount('ingresos', 0);
+    $this->assertDatabaseCount('ingresos', 1);
 })->with(['secretario', 'admin', 'vecino']);
 
 test('tesorero administrador y vecino ajeno no pueden confirmar ni cancelar reservas', function (string $rol) {

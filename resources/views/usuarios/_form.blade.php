@@ -36,10 +36,6 @@
         @if ($esUnoMismo)
             <input type="hidden" name="role" value="{{ $usuario->role }}">
             <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">No puedes cambiar tu propio rol.</p>
-        @else
-            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                El rol define a qué secciones accede la persona. El administrador gestiona cuentas, parámetros y catálogos; la baja de ficha de un dirigente es una operación específica.
-            </p>
         @endif
 
         <x-input-error class="mt-2" :messages="$errors->get('role')" />
@@ -58,7 +54,7 @@
             @if ($usuario)
                 Déjala en blanco para mantener la contraseña actual.
             @else
-                Entrégasela a la persona de forma segura y pídele que la cambie desde su perfil.
+                Entrega la contraseña temporal al usuario.
             @endif
         </p>
         <x-input-error class="mt-2" :messages="$errors->get('password')" />

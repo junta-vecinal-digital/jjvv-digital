@@ -1,2 +1,2 @@
+@include('reportes._desglose')
 @include('reportes._movimientos')
-@include('reportes._reservas')

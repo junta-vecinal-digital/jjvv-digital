@@ -1,6 +1,6 @@
 <x-app-layout>
 <x-slot name="header">
-<x-page-heading :title="$archivo ? 'Archivo de socios' : 'Gestión de socios'" :description="$archivo ? 'Consulta solicitudes rechazadas y fichas de socios inactivos.' : 'Consulta socios activos y continúa las inscripciones pendientes.'">
+<x-page-heading title="Socios y agrupaciones" :description="$archivo ? 'Consulta solicitudes rechazadas y fichas de socios inactivos.' : 'Consulta socios activos y continúa las inscripciones pendientes.'">
 @unless($archivo)<a href="{{ route('reportes.socios') }}" class="ui-button ui-button-secondary">Exportar socios activos</a>
 <a href="{{ route('socios.crear') }}" class="ui-button ui-button-primary">Registrar socio</a>
 @endunless
@@ -8,13 +8,14 @@
 </x-slot>
 <div class="ui-page">
 <x-operation-notice />
-<nav class="ui-tabs" aria-label="Estado de la ficha">
-            @foreach(($archivo ? ['rechazado' => 'Solicitudes rechazadas', 'inactivo' => 'Socios inactivos'] : ['activo' => 'Socios activos', 'pendientes' => 'Socios pendientes']) as $clave => $etiqueta)
-                <a href="{{ route($archivo ? 'socios.archivo' : 'socios.index', ['estado' => $clave]) }}" @if($estado === $clave || ($clave === 'pendientes' && in_array($estado, ['pendiente','por_firmar']))) aria-current="page" @endif>{{ $etiqueta }}</a>
-            @endforeach
-        </nav>
+<x-socios-tabs />
 <form method="GET" class="ui-tools">
+@if($archivo)
+<input type="hidden" name="seccion" value="archivo">
+<div><x-input-label for="estado" value="Estado" /><select id="estado" name="estado" class="ui-input"><option value="rechazado" @selected($estado === 'rechazado')>Solicitudes rechazadas</option><option value="inactivo" @selected($estado === 'inactivo')>Socios inactivos</option></select></div>
+@else
 <input type="hidden" name="estado" value="{{ $estado }}">
+@endif
 <div>
 <x-input-label for="buscar" value="Buscar" />
 <x-text-input id="buscar" name="buscar" :value="request('buscar')" placeholder="Nombre o RUT" />

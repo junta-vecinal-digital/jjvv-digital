@@ -1,6 +1,6 @@
 <x-app-layout>
 <x-slot name="header">
-<x-page-heading title="Panel de inicio" description="Revisa los pendientes y continúa una gestión." />
+<x-page-heading title="Panel de inicio" />
 </x-slot>
 <div class="ui-page">
 @if(auth()->user()->hasRole('admin'))

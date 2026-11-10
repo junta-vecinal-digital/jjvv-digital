@@ -1,92 +1,73 @@
 @php
     $operacion = 'certificado_'.$certificado->id;
-    $reintento = old('operacion') === $operacion;
-    $valor = fn ($campo, $defecto = null) => $reintento ? old($campo, $defecto) : $defecto;
-    $errors = $reintento ? $errors : new \Illuminate\Support\ViewErrorBag;
     $c = $certificado;
-    $cls = 'ui-input w-full';
+    $errors = old('operacion') === $operacion ? $errors : new \Illuminate\Support\ViewErrorBag;
 @endphp
-            {{-- ===== Resumen ===== --}}
-            <div class="p-6 ui-panel">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Datos del certificado</h3>
-                    <x-estado-certificado :estado="$c->estado" />
-                </div>
-
-                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                    <div><dt class="text-gray-500 dark:text-gray-400">Solicitante</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->nombre_solicitante }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">RUT</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->rut_solicitante }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">Dirección</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->direccion }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">Dirigido a</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->dirigido_a }}</dd></div>
-                    <div><dt class="text-gray-500 dark:text-gray-400">Solicitud registrada</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->created_at->format('d/m/Y H:i') }}</dd></div>
-                    @if ($c->socio)
-                        <div><dt class="text-gray-500 dark:text-gray-400">Ficha de socio</dt><dd><a class="underline text-brand-600 dark:text-brand-400" href="{{ route('socios.show', $c->socio) }}">{{ $c->socio->nombre_completo }}</a></dd></div>
-                    @endif
-                    @if ($c->tipo === 'residencia')<div><dt class="text-gray-500 dark:text-gray-400">Aporte</dt><dd>{{ $c->aporte === null ? 'No registrado en la solicitud histórica' : '$'.number_format($c->aporte, 0, ',', '.') }}</dd></div>@endif
-                    @if ($c->medio_pago || $c->numero_transaccion)
-                        <div>
-                            <dt class="text-gray-500 dark:text-gray-400">Respaldo del aporte</dt>
-                            <dd class="text-gray-900 dark:text-gray-100">
-                                {{ \App\Models\Ingreso::MEDIOS[$c->medio_pago] ?? '—' }}
-                                @if ($c->talonario) · talonario {{ $c->talonario }} @endif
-                                @if ($c->numero_transaccion) · transacción {{ $c->numero_transaccion }} @endif
-                            </dd>
-                        </div>
-                    @endif
-                    @if ($c->estado !== 'solicitado' && $c->estado !== 'rechazado')
-                        <div><dt class="text-gray-500 dark:text-gray-400">Emitido el</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->fecha_emision?->format('d/m/Y') }}</dd></div>
-                        <div><dt class="text-gray-500 dark:text-gray-400">Vence el</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->fecha_vencimiento?->format('d/m/Y') }}</dd></div>
-                        <div><dt class="text-gray-500 dark:text-gray-400">Otorgado por</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->otorgante_nombre ?? 'Identidad histórica no registrada' }} @if ($c->otorgante_cargo) ({{ $c->otorgante_cargo }}) @endif</dd></div>
-                        <div><dt class="text-gray-500 dark:text-gray-400">Código de verificación</dt><dd class="text-gray-900 dark:text-gray-100 font-mono">{{ $c->codigoFormateado() }}</dd></div>
-                    @endif
-                    @if ($c->observaciones)
-                        <div class="sm:col-span-2"><dt class="text-gray-500 dark:text-gray-400">Observaciones</dt><dd class="text-gray-900 dark:text-gray-100">{{ $c->observaciones }}</dd></div>
-                    @endif
-                </dl>
-
-                <div class="mt-4 flex flex-wrap gap-4 text-sm">
-                    <a href="{{ route('admin.certificados.pdf', $c) }}" target="_blank" class="underline text-brand-600 dark:text-brand-400">
-                        {{ $c->estado === 'solicitado' ? 'Ver PDF de revisión (borrador)' : 'Ver PDF' }}
-                    </a>
-                    @if ($c->comprobante_path)
-                        <a href="{{ route('admin.certificados.comprobante', $c) }}" target="_blank" rel="noopener" class="underline text-brand-600 dark:text-brand-400">Ver comprobante de transacción</a>
-                    @endif
-                </div>
-            </div>
-
-            {{-- ===== Revisión y emisión de solicitudes en línea ===== --}}
-            @if ($c->estado === 'solicitado')
-                <div class="p-6 ui-panel">
-                    <form method="POST" action="{{ route('admin.certificados.emitir', $c) }}">
-                        @csrf
-                        <input type="hidden" name="operacion" value="{{ $operacion }}">
-                        <input type="hidden" name="validar_emitir" value="1">
-                        <x-primary-button>Validar y emitir certificado</x-primary-button>
-                    </form>
-                </div>
+<section class="ui-panel space-y-6 p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2>Datos del certificado</h2>
+        <x-estado-certificado :estado="$c->estado" />
+    </div>
+    <dl class="ui-meta">
+        <div><dt>Solicitante</dt><dd>{{ $c->nombre_solicitante }} · {{ $c->rut_solicitante }}</dd></div>
+        <div><dt>Dirección</dt><dd>{{ $c->direccion }}</dd></div>
+        <div><dt>Dirigido a</dt><dd>{{ $c->dirigido_a }}</dd></div>
+        <div><dt>Solicitud</dt><dd>{{ $c->created_at->format('d/m/Y H:i') }}</dd></div>
+        @if($c->tipo === 'residencia')<div><dt>Monto</dt><dd>{{ $c->aporte === null ? 'Sin monto histórico registrado' : '$'.number_format($c->aporte, 0, ',', '.') }}</dd></div>@endif
+        @if($c->medio_pago)<div><dt>Medio y referencia</dt><dd>{{ \App\Models\Ingreso::MEDIOS[$c->medio_pago] ?? $c->medio_pago }} · {{ $c->talonario ?? $c->numero_transaccion ?? 'Sin referencia' }}</dd></div>@endif
+        @if($c->fecha_emision)
+            <div><dt>Folio</dt><dd>{{ $c->folio }}</dd></div>
+            <div><dt>Emisión y vigencia</dt><dd>{{ $c->fecha_emision->format('d/m/Y') }} · Hasta {{ $c->fecha_vencimiento->format('d/m/Y') }}</dd></div>
+            <div><dt>Otorgante</dt><dd>{{ $c->otorgante_nombre ?? 'Identidad histórica no registrada' }} {{ $c->otorgante_cargo }}</dd></div>
+            <div><dt>Código de verificación</dt><dd>{{ $c->codigoFormateado() }}</dd></div>
+        @endif
+        @if($c->observaciones)<div class="sm:col-span-2"><dt>Motivo u observaciones</dt><dd>{{ $c->observaciones }}</dd></div>@endif
+    </dl>
+    <div class="flex flex-wrap gap-4">
+        @if(in_array($c->estado, ['emitido', 'anulado']))<a class="ui-link" href="{{ route('admin.certificados.pdf', $c) }}" target="_blank" rel="noopener">Ver PDF para imprimir</a>@endif
+        @if($c->comprobante_path)<a class="ui-link" href="{{ route('admin.certificados.comprobante', $c) }}" target="_blank" rel="noopener">Ver comprobante</a>@endif
+        @if($c->estado === 'solicitado' && $c->socio)
+            @if($c->socio->carnet_path)<a class="ui-link" target="_blank" rel="noopener" href="{{ route('socios.documento', [$c->socio, 'carnet']) }}">Ver carnet</a>@endif
+            @if($c->socio->boleta_path)<a class="ui-link" target="_blank" rel="noopener" href="{{ route('socios.documento', [$c->socio, 'boleta']) }}">Ver boleta</a>@endif
+        @endif
+    </div>
+    @if($c->tipo === 'residencia' && $c->estado === 'emitido')
+        <p class="text-xs text-gray-500">Descargas: {{ $c->descargas->count() }} @if($c->descargas->isNotEmpty()) · Última: {{ $c->descargas->max('descargado_en')->format('d/m/Y H:i') }} @endif</p>
+        @if($c->fecha_retiro)
+            <p class="text-sm">Retirado en sede el {{ $c->fecha_retiro->format('d/m/Y') }}.</p>
+        @elseif($c->descarga_disponible_hasta?->isPast() && $c->descargas->isEmpty())
+            <form method="POST" action="{{ route('admin.certificados.retirar', $c) }}">
+                @csrf<input type="hidden" name="operacion" value="{{ $operacion }}">
+                <x-primary-button>Registrar retiro en sede</x-primary-button>
+            </form>
+        @endif
+    @elseif($c->tipo === 'socio' && $c->solo_impresion)
+        <p class="text-sm text-gray-500">Entrega impresa en ventanilla.</p>
+    @endif
+    @if($c->estado === 'solicitado')
+        <form method="POST" action="{{ route('admin.certificados.emitir', $c) }}" class="space-y-4 border-t border-gray-200 pt-5">
+            @csrf<input type="hidden" name="operacion" value="{{ $operacion }}"><input type="hidden" name="validar_emitir" value="1">
+            @if($c->tipo === 'residencia')
+                <label class="flex gap-2"><input type="checkbox" name="documentos_verificados" value="1" required> Verifiqué identidad, domicilio y residencia.</label>
+                @if(($c->aporte ?? \App\Models\Parametro::entero('certificado_residencia_valor')) > 0)<label class="flex gap-2"><input type="checkbox" name="pago_verificado" value="1" required> Verifiqué la recepción del monto y su respaldo.</label>@endif
             @endif
-
-            @if ($c->tipo === 'residencia' && $c->estado === 'emitido')
-                <details class="text-xs text-gray-500">
-                    <summary>Descargas: {{ $c->descargas->count() }}@if($c->descargas->isNotEmpty()) · Última: {{ $c->descargas->sortByDesc('descargado_en')->first()->descargado_en->format('d/m/Y H:i') }}@endif</summary>
-                    @foreach ($c->descargas->sortByDesc('descargado_en') as $descarga)
-                        <p>{{ $descarga->descargado_en->format('d/m/Y H:i') }} · {{ $descarga->usuario?->name ?? 'Usuario eliminado' }} · IP {{ $descarga->ip }}</p>
-                    @endforeach
-                </details>
-            @endif
-
-            {{-- ===== Anulación ===== --}}
-            @if ($c->estado === 'emitido')
-                <div class="p-6 ui-panel">
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">Anular certificado</h3>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Úsalo si se emitió con errores. En la verificación en línea aparecerá como anulado.</p>
-                    <form method="POST" action="{{ route('admin.certificados.anular', $c) }}" class="space-y-3"
-                          onsubmit="return confirm('¿Anular este certificado? Esta acción no se puede deshacer.');">
-                        @csrf
-<input type="hidden" name="operacion" value="{{ $operacion }}">
-                        <textarea name="observaciones" rows="2" required placeholder="Motivo de la anulación" class="{{ $cls }}">{{ $valor('observaciones') }}</textarea>
-                        <x-input-error class="mt-2" :messages="$errors->get('observaciones')" />
-                        <x-danger-button>Anular certificado</x-danger-button>
-                    </form>
-                </div>
-            @endif
+            <x-input-error :messages="$errors->get('documentos_verificados')" /><x-input-error :messages="$errors->get('pago_verificado')" />
+            <x-primary-button>Validar y emitir certificado</x-primary-button>
+        </form>
+        <details><summary>Rechazar solicitud</summary>
+            <form method="POST" action="{{ route('admin.certificados.rechazar', $c) }}" class="mt-4 space-y-4">
+                @csrf<input type="hidden" name="operacion" value="{{ $operacion }}">
+                <label for="rechazo_{{ $c->id }}">Motivo del rechazo</label><textarea id="rechazo_{{ $c->id }}" name="observaciones" rows="3" maxlength="500" class="ui-input w-full" required>{{ old('operacion') === $operacion ? old('observaciones') : '' }}</textarea>
+                <x-input-error :messages="$errors->get('observaciones')" /><x-danger-button>Confirmar rechazo</x-danger-button>
+            </form>
+        </details>
+    @elseif($c->estado === 'emitido')
+        <details><summary>Anular certificado</summary>
+            <form method="POST" action="{{ route('admin.certificados.anular', $c) }}" class="mt-4 space-y-4" onsubmit="return confirm('¿Anular el certificado? Esta acción no se puede deshacer.')">
+                @csrf<input type="hidden" name="operacion" value="{{ $operacion }}">
+                <label for="anulacion_{{ $c->id }}">Motivo de anulación</label><textarea id="anulacion_{{ $c->id }}" name="observaciones" rows="3" maxlength="500" class="ui-input w-full" required>{{ old('operacion') === $operacion ? old('observaciones') : '' }}</textarea>
+                <x-input-error :messages="$errors->get('observaciones')" /><x-danger-button>Anular certificado</x-danger-button>
+            </form>
+        </details>
+    @endif
+</section>

@@ -15,7 +15,10 @@ class SocioController extends Controller
 
     public function create(Request $request)
     {
-        return view('socios.create', ['socio' => $request->user()->socio]);
+        return view('socios.create', [
+            'socio' => $request->user()->socio,
+            'horariosAtencion' => \App\Models\HorarioAtencion::orderBy('dia_semana')->orderBy('hora_inicio')->get()->groupBy('dia_semana'),
+        ]);
     }
 
     public function store(Request $request)
@@ -80,7 +83,7 @@ class SocioController extends Controller
     public function index(Request $request)
     {
         $archivo = $request->routeIs('socios.archivo') || $request->query('seccion') === 'archivo';
-        $estado = $request->query('estado', $archivo ? 'rechazado' : 'activo');
+        $estado = $request->query('estado', $archivo ? 'rechazado' : 'pendientes');
         $estados = $archivo ? ['rechazado', 'inactivo'] : ['activo', 'pendientes', 'pendiente', 'por_firmar'];
         abort_unless(in_array($estado, $estados, true), 422);
         $socios = Socio::with(['user', 'revisor', 'cita'])

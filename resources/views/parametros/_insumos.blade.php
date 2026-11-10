@@ -1,6 +1,5 @@
 <section class="ui-panel mt-6 space-y-4 p-6">
     <h3 class="text-lg font-semibold">Catálogo de insumos</h3>
-    <p class="text-sm">Los insumos de este catálogo se ofrecen al registrar existencias. Las cantidades se gestionan desde Inventario.</p>
     @if (session('status') === 'insumo-agregado')
         <p role="status" class="text-green-700 dark:text-green-400">Insumo agregado al catálogo.</p>
     @endif

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Grupo;
 use App\Models\Socio;
-use App\Models\Reserva;
 use App\Models\User;
 use App\Rules\RutChileno;
 use Illuminate\Http\Request;
@@ -16,10 +15,8 @@ class GrupoController extends Controller
     public function index()
     {
         return view('grupos.index', [
-            'grupos' => Grupo::with(['representante', 'horariosFijos'])->orderBy('nombre')->get(),
+            'grupos' => Grupo::with('representante')->orderBy('nombre')->get(),
             'personas' => $this->personasDisponibles(),
-            'horas' => Reserva::bloquesDeLaSede()['inicios'],
-            'horasFin' => Reserva::bloquesDeLaSede()['fines'],
         ]);
     }
 
@@ -32,16 +29,11 @@ class GrupoController extends Controller
 
     public function show(Grupo $grupo)
     {
-        $bloques = Reserva::bloquesDeLaSede();
-
         return view('grupos.show', [
             'grupo' => $grupo->load([
                 'representante',
-                'horariosFijos' => fn ($q) => $q->orderBy('dia_semana')->orderBy('hora_inicio'),
             ]),
             'personas' => $this->personasDisponibles(),
-            'horas' => $bloques['inicios'],
-            'horasFin' => $bloques['fines'],
         ]);
     }
 

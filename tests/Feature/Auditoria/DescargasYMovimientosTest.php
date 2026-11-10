@@ -62,7 +62,7 @@ test('el filtro de finanzas muestra los ingresos', function () {
         'registrado_por' => $presidente->id,
     ]);
 
-    $this->actingAs($presidente)->get('/auditoria?modelo=finanzas')
+    $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/auditoria?modelo=finanzas')
         ->assertOk()
         ->assertSee('Ingreso #');
 });
@@ -83,7 +83,7 @@ test('la auditoría muestra las bajas de socios', function () {
         'fecha_baja' => '2026-09-01',
     ]);
 
-    $this->actingAs($presidente)->get('/auditoria')
+    $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/auditoria')
         ->assertOk()
         ->assertSee('Socios dados de baja')
         ->assertSee('Motivo de prueba');
@@ -92,7 +92,7 @@ test('la auditoría muestra las bajas de socios', function () {
 test('una fecha hasta anterior a la fecha desde se rechaza', function () {
     $presidente = User::factory()->create(['role' => 'presidente']);
 
-    $this->actingAs($presidente)
+    $this->actingAs(User::factory()->create(['role' => 'admin']))
         ->get('/auditoria?desde=2026-10-10&hasta=2026-10-01')
         ->assertSessionHasErrors('hasta');
 });

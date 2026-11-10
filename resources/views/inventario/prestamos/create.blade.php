@@ -25,7 +25,7 @@
             @if ($items->every(fn ($item) => $item->disponibles() === 0))
                 <p>No hay unidades disponibles para prestar. Revisa el <a href="{{ route('inventario.index') }}" class="text-brand-500 underline">inventario</a>.</p>
             @else
-                <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">Registra los insumos entregados. La cantidad disponible se comprueba nuevamente al guardar.</p>
+                <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">Registra los insumos entregados.</p>
                 <x-form-wizard :steps="['Insumos', 'Destinatario', 'Entrega']" :fields="[['item_inventario_id', 'cantidad'], ['destino', 'grupo_id', 'destinatario_nombre', 'responsable_nombre', 'responsable_telefono'], ['fecha_solicitud', 'fecha_prestamo', 'estado_salida']]">
                     <form novalidate method="POST" action="{{ route('inventario.prestamos.store') }}" class="space-y-4" x-data="prestamoFormulario(@js($estadoFormulario), @js($contactos), @js($existencias))">
                         @csrf
@@ -78,7 +78,7 @@
                                 <x-text-input id="responsable_telefono" name="responsable_telefono" type="tel" x-model="telefono" maxlength="20" class="mt-1 block w-full" required />
                                 <x-input-error :messages="$errors->get('responsable_telefono')" class="mt-2" />
                             </div>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Al elegir un grupo se sugieren sus datos de contacto o representante. Puedes indicar a otra persona responsable; no necesita ficha ni cuenta.</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Puedes indicar a otra persona responsable.</p>
                         </x-form-step>
                         <x-form-step number="2">
                             <div>

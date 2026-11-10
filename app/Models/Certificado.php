@@ -16,6 +16,8 @@ class Certificado extends Model
 {
     use Auditable;
 
+    public const MONTO_RESIDENCIA = 1000;
+
     public const TIPOS = [
         'residencia' => 'Certificado de residencia',
         'socio' => 'Certificado de socio',
@@ -124,10 +126,10 @@ class Certificado extends Model
         return $this->descarga_disponible_hasta?->isFuture() ?? false;
     }
 
-    /** Registra contablemente un certificado emitido desde Ingresos. */
+    /** Registra el ingreso una sola vez como parte de la emisión. */
     public function registrarIngreso(User $por): void
     {
-        abort_unless($por->hasRole('presidente', 'tesorero'), 403);
+        abort_unless($por->hasRole('presidente', 'secretario', 'tesorero'), 403);
         $aporte = $this->aporte ?? Parametro::entero('certificado_residencia_valor');
         if ($this->tipo !== 'residencia' || $aporte <= 0 || $this->ingresos()->exists()) {
             return;
@@ -204,6 +206,7 @@ class Certificado extends Model
                         'otorgante_cargo' => $por->nombreRol(),
                         'aporte' => $this->tipo === 'socio' ? 0 : ($this->aporte ?? Parametro::entero('certificado_residencia_valor')),
                     ])->save();
+                    $this->registrarIngreso($por);
                 });
 
                 return;
@@ -217,11 +220,12 @@ class Certificado extends Model
 
     public function nombreArchivoPdf(): string
     {
-        return 'certificado-'.($this->folio ?? 'borrador-'.$this->id).'.pdf';
+        return 'certificado-'.$this->folio.'.pdf';
     }
 
     public function toPdf()
     {
+        abort_unless(in_array($this->estado, ['emitido', 'anulado'], true), 404);
         return Pdf::loadView('certificados.pdf', [
             'c' => $this,
             'junta' => config('jjvv.nombre'),

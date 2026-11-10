@@ -59,14 +59,7 @@
                 <div class="p-6 ui-panel">
                     <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Firma del libro de socios</h3>
                     <p class="text-sm text-gray-600 dark:text-gray-400">
-                        @if ($socio->cita)
-                            Hora reservada:
-                            <span class="font-medium text-gray-900 dark:text-gray-100">
-                                {{ ucfirst($socio->cita->inicio->translatedFormat('l d \d\e F, H:i')) }} hrs
-                            </span>
-                        @else
-                            Esta persona aún no ha reservado una hora.
-                        @endif
+                        Firma presencial pendiente.
                     </p>
                 </div>
             @endif
@@ -112,7 +105,7 @@
                 <div class="p-6 ui-panel">
                     <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">Reabrir solicitud</h3>
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                        Si la persona puede corregir el problema, reabre la solicitud. Volverá a "pendiente" y ella podrá editar sus datos y documentos. El motivo del rechazo se conserva.
+                        Permite que la persona corrija sus datos y documentos.
                     </p>
                     <form method="POST" action="{{ route('socios.update', $socio) }}">
                         @csrf
@@ -127,7 +120,7 @@
                 <div class="p-6 ui-panel">
                     <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">Dar de baja</h3>
                     <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                        La persona pierde de inmediato los accesos de socio (certificados en línea y, más adelante, actas y arriendos). Podrás reactivarla después.
+                        Se suspenden sus accesos de socio. Podrás reactivarla después.
                     </p>
                     <form method="POST" action="{{ route('socios.update', $socio) }}" class="space-y-4"
                           onsubmit="return confirm('¿Dar de baja a este socio?');">

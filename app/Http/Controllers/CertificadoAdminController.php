@@ -15,7 +15,15 @@ class CertificadoAdminController extends Controller
 {
     public function index(Request $request)
     {
+        $seccion = $request->query('seccion', 'pendientes');
+        abort_unless(in_array($seccion, ['pendientes', 'emitidos', 'historial'], true), 422);
+        $estados = match ($seccion) {
+            'pendientes' => ['solicitado'],
+            'emitidos' => ['emitido'],
+            'historial' => ['rechazado', 'anulado'],
+        };
         $certificados = Certificado::with(['socio', 'descargas.usuario'])
+            ->whereIn('estado', $estados)
             ->when($request->estado, fn ($q, $v) => $q->where('estado', $v))
             ->when($request->tipo, fn ($q, $v) => $q->where('tipo', $v))
             ->when($request->buscar, function ($q, $texto) {
@@ -29,7 +37,7 @@ class CertificadoAdminController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('certificados.admin.index', compact('certificados'));
+        return view('certificados.admin.index', compact('certificados', 'seccion'));
     }
 
     public function create(Request $request)
@@ -41,11 +49,11 @@ class CertificadoAdminController extends Controller
         ]);
     }
 
-    /** Emisión directa en ventanilla: valida el pago; el ingreso se registra en Finanzas (RFS-27). */
+    /** Emisión directa en ventanilla: valida el pago y registra el ingreso automáticamente (RFS-27). */
     public function store(Request $request)
     {
         $request->merge(['rut_solicitante' => RutChileno::normalizar($request->rut_solicitante)]);
-        $request->merge(['aporte' => $request->input('aporte', \App\Models\Parametro::entero('certificado_residencia_valor'))]);
+        $request->merge(['aporte' => Certificado::MONTO_RESIDENCIA]);
 
         $datos = $request->validate([
             'tipo' => ['required', Rule::in(array_keys(Certificado::TIPOS))],
@@ -67,6 +75,9 @@ class CertificadoAdminController extends Controller
         // Campos de control de la validación: no se guardan en el certificado.
         unset($datos['residencia_6_meses'], $datos['pago_verificado']);
 
+        $datos['comprobante_path'] = isset($datos['comprobante']) ? $request->file('comprobante')->store('comprobantes/certificados', 'local') : null;
+        unset($datos['comprobante']);
+
         $certificado = Certificado::create([
             ...$datos,
             'user_id' => $datos['tipo'] === 'socio' ? null : $socio?->user_id,
@@ -75,7 +86,7 @@ class CertificadoAdminController extends Controller
         ]);
         $certificado->emitir($request->user());
 
-        return ($request->filled('operacion') ? back()->withInput($request->only('operacion')) : redirect()->route('admin.certificados.index')->withInput(['operacion' => 'certificado_'.$certificado->id]))->with('status', 'certificado-emitido');
+        return ($request->filled('operacion') ? back()->withInput($request->only('operacion')) : redirect()->route('admin.certificados.index', ['seccion' => 'emitidos'])->withInput(['operacion' => 'certificado_'.$certificado->id]))->with('status', 'certificado-emitido');
     }
 
     public function show(Certificado $certificado)
@@ -96,7 +107,7 @@ class CertificadoAdminController extends Controller
             $request->merge([
                 'nombre_solicitante' => $certificado->nombre_solicitante, 'rut_solicitante' => $certificado->rut_solicitante,
                 'direccion' => $certificado->direccion, 'dirigido_a' => $certificado->dirigido_a,
-                'documentos_verificados' => 1, 'pago_verificado' => 1,
+
             ]);
         }
         $datos = $request->validate($this->reglasComunes($certificado->tipo));
@@ -141,7 +152,20 @@ class CertificadoAdminController extends Controller
         return ($request->filled('operacion') ? back()->withInput($request->only('operacion')) : redirect()->route('admin.certificados.show', $certificado))->with('status', 'certificado-anulado');
     }
 
-    /** PDF para revisión (borrador con marca de agua) o definitivo si ya fue emitido (RFS-36). */
+    public function retirar(Request $request, Certificado $certificado)
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $certificado) {
+            $certificado = Certificado::lockForUpdate()->findOrFail($certificado->id);
+            abort_unless($certificado->tipo === 'residencia' && $certificado->estado === 'emitido'
+                && $certificado->descarga_disponible_hasta?->isPast()
+                && ! $certificado->descargas()->exists() && ! $certificado->fecha_retiro, 422, 'Este certificado no está disponible para retiro.');
+            $certificado->forceFill(['fecha_retiro' => today()])->save();
+
+            return back()->withInput($request->only('operacion'))->with('status', 'certificado-retirado');
+        });
+    }
+
+    /** PDF de un certificado ya emitido; no se generan borradores. */
     public function pdf(Certificado $certificado)
     {
         return $certificado->toPdf()->stream($certificado->nombreArchivoPdf());
@@ -184,7 +208,8 @@ class CertificadoAdminController extends Controller
             'pago_verificado' => $conAporte ? ['accepted'] : ['exclude'],
             'medio_pago' => $conAporte ? ['required', Rule::in(array_keys(Ingreso::MEDIOS))] : ['exclude'],
             'talonario' => $conAporte ? ['nullable', 'required_if:medio_pago,efectivo', 'string', 'max:30'] : ['exclude'],
-            'numero_transaccion' => $conAporte ? ['required', 'string', 'max:50'] : ['exclude'],
+            'numero_transaccion' => $conAporte ? ['nullable', 'required_if:medio_pago,transferencia', 'string', 'max:50'] : ['exclude'],
+            'comprobante' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ];
     }
 }

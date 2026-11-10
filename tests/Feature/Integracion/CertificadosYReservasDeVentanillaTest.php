@@ -6,6 +6,7 @@ use App\Models\Ingreso;
 use App\Models\Reserva;
 use App\Models\Socio;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -29,19 +30,21 @@ function arriendoManualBloque4(array $cambios = []): array
         'responsable_telefono' => '987654321', 'fecha' => now()->addDay()->toDateString(),
         'hora_inicio' => '10:00', 'hora_fin' => '11:00', 'valor_arriendo' => 40000, 'valor_garantia' => 40000,
         'numero_transaccion' => 'TRX-SEDE-VENTANILLA',
+        'comprobante' => UploadedFile::fake()->create('sede.pdf', 10, 'application/pdf'),
     ], $cambios);
 }
 
 test('el socio emite inmediatamente con datos de su ficha y el presidente como otorgante sin pagar', function () {
     $this->actingAs($this->socio4->user)->post(route('certificados.store'), [
         'tipo' => 'socio', 'dirigido_a' => 'Municipalidad', 'nombre_solicitante' => 'Nombre falso',
-        'socio_id' => 99999, 'otorgado_por' => $this->socio4->user_id, 'solo_impresion' => true,
+        'aporte' => 5000, 'socio_id' => 99999, 'otorgado_por' => $this->socio4->user_id, 'solo_impresion' => true,
     ])->assertSessionHasNoErrors()->assertRedirect(route('certificados.index'));
     $certificado = Certificado::sole();
     expect($certificado->estado)->toBe('emitido')->and($certificado->nombre_solicitante)->toBe('Socio Activo')
         ->and($certificado->socio_id)->toBe($this->socio4->id)
         ->and($certificado->otorgado_por)->toBe($this->presidente4->id)
-        ->and($certificado->solo_impresion)->toBeFalse()->and($certificado->folio)->not->toBeNull();
+        ->and($certificado->solo_impresion)->toBeFalse()->and((int) $certificado->aporte)->toBe(0)
+        ->and($certificado->folio)->not->toBeNull();
     $this->assertDatabaseCount('ingresos', 0);
     $this->get(route('certificados.index'))->assertOk();
     $this->get(route('certificados.descargar', $certificado))->assertOk();
@@ -87,6 +90,7 @@ test('residencia conserva la revisión de pago y su disponibilidad para el titul
     $this->actingAs($this->socio4->user)->post(route('certificados.store'), [
         'tipo' => 'residencia', 'nombre_solicitante' => 'Socio Activo', 'rut_solicitante' => $this->socio4->rut,
         'direccion' => $this->socio4->direccion, 'dirigido_a' => 'Banco', 'numero_transaccion' => 'TRX-4',
+        'comprobante' => UploadedFile::fake()->create('residencia.pdf', 10, 'application/pdf'),
     ])->assertSessionHasNoErrors();
     $certificado = Certificado::sole();
     expect($certificado->estado)->toBe('solicitado');
@@ -95,13 +99,12 @@ test('residencia conserva la revisión de pago y su disponibilidad para el titul
         'dirigido_a' => 'Banco', 'documentos_verificados' => 1, 'pago_verificado' => 1,
     ])->assertSessionHasNoErrors();
     expect($certificado->fresh()->solo_impresion)->toBeFalse();
-    $this->assertDatabaseCount('ingresos', 0);
-    $this->post(route('ingresos.certificados.registrar', $certificado))->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('ingresos', 1);
     expect(Ingreso::sole()->concepto)->toBe('certificados');
     $this->actingAs($this->socio4->user)->get(route('certificados.descargar', $certificado))->assertOk();
 });
 
-test('reserva de no socio en ventanilla registra el aporte sin garantía ni crear ficha o cuenta', function (string $rol) {
+test('reserva de no socio en ventanilla registra arriendo y garantía sin crear ficha o cuenta', function (string $rol) {
     $this->actingAs(User::factory()->create(['role' => $rol]));
     $usuariosAntes = User::count();
     $this->post(route('arriendos.store'), arriendoManualBloque4())->assertSessionHasNoErrors();
@@ -110,14 +113,13 @@ test('reserva de no socio en ventanilla registra el aporte sin garantía ni crea
         ->and($reserva->responsable_rut)->toBe('11111111-1')->and($reserva->canal)->toBe('ventanilla')
         ->and($reserva->estado)->toBe('pendiente')->and(User::count())->toBe($usuariosAntes);
     $this->assertDatabaseCount('socios', 1);
-    expect($reserva->numero_transaccion)->toBe('TRX-SEDE-VENTANILLA')->and($reserva->comprobante_arriendo_path)->toBeNull();
+    expect($reserva->numero_transaccion)->toBe('TRX-SEDE-VENTANILLA');
+    Storage::disk('local')->assertExists($reserva->comprobante_arriendo_path);
     $this->get(route('arriendos.show', $reserva))->assertOk()->assertViewHas('volverFinanzas', false);
     $this->post(route('arriendos.confirmar', $reserva), ['pago_verificado' => 1, 'garantia_verificada' => 1])->assertSessionHasNoErrors();
-    $this->actingAs(User::factory()->create(['role' => 'tesorero']))->post(route('finanzas.arriendos.registrar', $reserva), [
-        'fecha_pago' => now()->toDateString(), 'medio_pago' => 'transferencia',
-    ])->assertSessionHasNoErrors();
-    expect(Ingreso::saldoCaja())->toBe(40000)->and(Ingreso::sole()->concepto)->toBe('aporte_reserva');
-    $this->assertDatabaseCount('garantias', 0);
+    $this->actingAs(User::factory()->create(['role' => 'tesorero']));
+    expect(Ingreso::saldoCaja())->toBe(40000)->and(Ingreso::sole()->concepto)->toBe('arriendo');
+    $this->assertDatabaseCount('garantias', 1);
     $this->get(route('ingresos.index'))->assertOk()
         ->assertSee(route('arriendos.show', ['reserva' => $reserva, 'desde' => 'finanzas']));
     $this->get(route('arriendos.show', $reserva))->assertOk()->assertSee('Persona Ventanilla');

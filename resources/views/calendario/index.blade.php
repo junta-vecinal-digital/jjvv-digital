@@ -17,7 +17,7 @@
 <div class="flex flex-wrap gap-6 text-sm text-gray-500">
 <span>□ Libre</span>
 <span>■ Reserva confirmada o pendiente</span>
-<span>▧ Horario fijo de agrupación</span>
+
 </div>
 <div class="hidden md:block">@include('calendario._grilla',['diasVisibles'=>$dias])</div>
 <div class="space-y-4 md:hidden">
@@ -28,7 +28,7 @@
 @foreach($dias as $indice=>$dia)<div x-show="dia === {{ $indice }}">@include('calendario._grilla',['diasVisibles'=>collect([$dia])])</div>
 @endforeach
 </div>
-<p class="text-sm text-gray-500">Las solicitudes pendientes y los horarios fijos también ocupan la sede.</p>
+<p class="text-sm text-gray-500">Las solicitudes pendientes también ocupan la sede.</p>
 @if($esDirigente)<section x-cloak x-show="detalle" class="ui-panel p-6 space-y-6" aria-live="polite">
 <h2 class="text-xl font-semibold" x-text="detalle?.titulo">
 </h2>
@@ -54,7 +54,7 @@
 </dd>
 </div>
 </dl>
-<p x-show="detalle?.fijo" class="ui-notice">Este horario ocupa la sede aunque su reserva aún no se haya generado.</p>
+
 <button class="ui-button ui-button-secondary" type="button" @click="detalle = null">Cerrar detalle</button>
 </section>
 <details class="ui-panel p-6">

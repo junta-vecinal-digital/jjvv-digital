@@ -40,6 +40,7 @@ function solicitudFinInsumos(User $responsable, array $cambios = [], bool $valid
         'cantidad' => 10, 'tipo_insumo_id' => TipoInsumo::where('nombre', 'Sillas')->value('id'),
     ]);
     $solicitud->lineas()->create(['item_inventario_id' => $item->id, 'nombre_insumo' => $item->nombre, 'cantidad' => 2]);
+    if ($validado) $solicitud->registrarRecepcion($responsable);
     return $solicitud;
 }
 
@@ -61,7 +62,6 @@ function devolverFinInsumos($caso, SolicitudInsumo $solicitud, User $presidente)
 
 test('el registro de garantías reúne sede e insumos sin sumar sus montos al saldo', function () {
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos);
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertSessionHasNoErrors();
     $garantiaInsumos = Garantia::sole();
     $reserva = Reserva::create([
         'tipo' => 'arriendo', 'estado' => 'confirmada', 'inicio' => now()->addDay()->setTime(10, 0),
@@ -84,17 +84,14 @@ test('el registro de garantías reúne sede e insumos sin sumar sus montos al sa
 test('registra cobro vinculado y garantía separada con monto y autor del servidor', function (string $rol) {
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos);
     $usuario = $rol === 'presidente' ? $this->presidenteFinInsumos : $this->tesoreroFinInsumos;
-    $this->actingAs($usuario)->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos([
-        'monto' => 1, 'garantia' => 1, 'registrado_por' => 999999,
-        'comprobante' => UploadedFile::fake()->create('total.pdf', 10, 'application/pdf'),
-    ]))->assertSessionHasNoErrors();
+    $this->actingAs($usuario);
     $ingreso = Ingreso::sole();
     $garantia = Garantia::sole();
     expect($ingreso->concepto)->toBe('prestamo_insumos')->and($ingreso->monto)->toBe(7000)
-        ->and($ingreso->solicitud_insumo_id)->toBe($solicitud->id)->and($ingreso->registrado_por)->toBe($usuario->id)
+        ->and($ingreso->solicitud_insumo_id)->toBe($solicitud->id)->and($ingreso->registrado_por)->toBe($this->presidenteFinInsumos->id)
         ->and($ingreso->tipo_cuota)->toBeNull()->and($garantia->monto)->toBe(12000)
         ->and($garantia->reserva_id)->toBeNull()->and($garantia->solicitud_insumo_id)->toBe($solicitud->id)
-        ->and($garantia->registrada_por)->toBe($usuario->id)->and(Ingreso::saldoCaja())->toBe(7000);
+        ->and($garantia->registrada_por)->toBe($this->presidenteFinInsumos->id)->and(Ingreso::saldoCaja())->toBe(7000);
     Storage::disk('local')->assertExists($solicitud->fresh()->comprobante_path);
     $this->get(route('finanzas.insumos.index'))->assertRedirect(route('finanzas.arriendos.index'));
     $this->get(route('finanzas.insumos.show', $solicitud))->assertOk();
@@ -106,7 +103,7 @@ test('registra cobro vinculado y garantía separada con monto y autor del servid
     $this->get(route('ingresos.index'))->assertOk()->assertSee(route('finanzas.insumos.show', $solicitud));
     $antes = Auditoria::count();
     $archivos = Storage::disk('local')->allFiles();
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertSessionHasErrors('finanzas');
+    $this->post('/finanzas/insumos/'.$solicitud->id.'/registrar')->assertNotFound();
     expect(Auditoria::count())->toBe($antes)->and(Storage::disk('local')->allFiles())->toBe($archivos);
     $this->assertDatabaseCount('ingresos', 1);
     $this->assertDatabaseCount('garantias', 1);
@@ -114,13 +111,10 @@ test('registra cobro vinculado y garantía separada con monto y autor del servid
 
 test('operaciones de cero no crean ingresos y sin garantía no crean garantías', function (int $monto, int $garantia) {
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos, ['monto' => $monto, 'garantia' => $garantia]);
-    $respuesta = $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos());
-    if ($monto + $garantia === 0) $respuesta->assertSessionHasErrors('finanzas');
-    else $respuesta->assertSessionHasNoErrors();
     $this->assertDatabaseCount('ingresos', $monto > 0 ? 1 : 0);
     $this->assertDatabaseCount('garantias', $garantia > 0 ? 1 : 0);
     expect(Ingreso::saldoCaja())->toBe($monto);
-})->with([[0, 0], [0, 12000], [7000, 0]]);
+})->with([[0, 0], [7000, 0], [0, 12000]]);
 
 test('la carga del pago valida talonario comprobante y fecha sin dejar movimientos parciales', function (string $caso) {
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos, [], false);
@@ -146,13 +140,11 @@ test('ambos medios exigen comprobante y efectivo también exige talonario', func
     if ($medio === 'efectivo') $datos['talonario'] = 'T-INSUMOS';
     $this->post(route('insumos.pago', $solicitud), $datos)->assertSessionHasNoErrors();
     $this->post(route('insumos.validar-pago', $solicitud), ['pago_verificado' => 1])->assertSessionHasNoErrors();
-    $this->post(route('finanzas.insumos.registrar', $solicitud), $datos)->assertSessionHasNoErrors();
     expect(Ingreso::sole()->medio_pago)->toBe($medio)->and(Garantia::sole()->medio_pago)->toBe($medio);
 })->with(['efectivo', 'transferencia']);
 
 test('anular y registrar nuevamente conserva recepción comprobante y garantía originales', function () {
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos);
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertSessionHasNoErrors();
     $recepcion = $solicitud->refresh()->getAttributes();
     $garantia = Garantia::sole()->getAttributes();
     $this->post(route('ingresos.anular', Ingreso::sole()), ['motivo_anulacion' => 'Error de registro'])->assertSessionHasNoErrors();
@@ -167,7 +159,6 @@ test('anular y registrar nuevamente conserva recepción comprobante y garantía 
 
 test('garantía requiere devolución completa y devolverla no descuenta otra vez de caja', function () {
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos);
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertSessionHasNoErrors();
     $garantia = Garantia::sole();
     $this->post(route('finanzas.garantias.devolver', $garantia), ['fecha_resolucion' => '2026-10-17'])->assertSessionHasErrors('finanzas');
     devolverFinInsumos($this, $solicitud, $this->presidenteFinInsumos);
@@ -182,7 +173,6 @@ test('retención parcial o total genera solo lo retenido y reingreso no repite d
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos);
     devolverFinInsumos($this, $solicitud, $this->presidenteFinInsumos);
     // El registro financiero posterior a la devolución deja la garantía por devolver.
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertSessionHasNoErrors();
     $garantia = Garantia::sole();
     $this->post(route('finanzas.garantias.retener', $garantia), [
         'fecha_resolucion' => '2026-10-17', 'monto_retenido' => $retenido, 'motivo_retencion' => 'Daños verificados',
@@ -203,18 +193,17 @@ test('retención parcial o total genera solo lo retenido y reingreso no repite d
 
 test('solo presidente y tesorero acceden a finanzas y comprobantes sin ampliar gestión del préstamo', function (string $rol) {
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos);
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertSessionHasNoErrors();
     $garantia = Garantia::sole();
     $this->actingAs(User::factory()->create(['role' => $rol]));
     foreach (['index', 'show', 'comprobante'] as $accion) $this->get(route('finanzas.insumos.'.$accion, $accion === 'index' ? [] : $solicitud))->assertForbidden();
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertForbidden();
+    $this->post('/finanzas/insumos/'.$solicitud->id.'/registrar')->assertNotFound();
     $this->post(route('finanzas.insumos.reingresar', $solicitud))->assertForbidden();
     $this->post(route('finanzas.garantias.devolver', $garantia), ['fecha_resolucion' => '2026-10-17'])->assertForbidden();
 })->with(['secretario', 'admin', 'vecino']);
 
 test('solicitud pendiente y concepto genérico no permiten registrar cobros de insumos', function () {
     $solicitud = solicitudFinInsumos($this->presidenteFinInsumos, ['estado' => 'pendiente', 'monto' => null, 'garantia' => null]);
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertSessionHasErrors('finanzas');
+    $this->post('/finanzas/insumos/'.$solicitud->id.'/registrar')->assertNotFound();
     $this->get(route('finanzas.insumos.show', $solicitud))->assertNotFound();
     $this->post(route('ingresos.store'), [
         'concepto' => 'prestamo_insumos', 'monto' => 7000, 'fecha_pago' => '2026-10-17',
@@ -229,7 +218,6 @@ test('resolución rechaza fechas anteriores a la devolución y retenciones invá
         'estado' => 'devuelto', 'fecha_entrega' => '2026-10-17', 'fecha_devolucion' => '2026-10-18',
     ]);
     $this->travelTo(Carbon::parse('2026-10-18 10:00:00'));
-    $this->post(route('finanzas.insumos.registrar', $solicitud), pagoFinInsumos())->assertSessionHasNoErrors();
     $garantia = Garantia::sole();
     $antes = $garantia->getAttributes();
     $auditorias = Auditoria::count();
@@ -254,7 +242,7 @@ test('validar y sustituir un comprobante ya validado no altera el pago recibido'
         'comprobante' => UploadedFile::fake()->create('sustituto.pdf', 10, 'application/pdf'),
     ]))->assertSessionHasErrors('pago');
     expect($solicitud->fresh()->getAttributes())->toBe($antes)->and(Storage::disk('local')->allFiles())->toBe($archivos);
-    $this->assertDatabaseCount('ingresos', 0);
+    $this->assertDatabaseCount('ingresos', 1);
 });
 
 test('tesorero administrador y vecino no obtienen permiso para validar pagos de insumos', function (string $rol) {

@@ -231,7 +231,7 @@ test('entregas duplicadas y devoluciones inválidas no modifican unidades ni cie
         ->and(Prestamo::count())->toBe(2)->and($this->sillasInsumos->fresh()->disponibles())->toBe(2);
 })->with(['daños excesivos', 'daños sin estado', 'futura', 'anterior']);
 
-test('secretario valida el pago y entrega sin esperar el registro contable', function (bool $ventanilla, int $aporte, int $garantia) {
+test('secretario valida pago registra contabilidad y entrega en el mismo flujo', function (bool $ventanilla, int $aporte, int $garantia) {
     $secretario = User::factory()->create(['role' => 'secretario']);
     $datos = datosSolicitudInsumos($this->sillasInsumos, $this->mesasInsumos);
     if ($ventanilla) $datos += [
@@ -243,7 +243,6 @@ test('secretario valida el pago y entrega sin esperar el registro contable', fun
     if (! $ventanilla) aprobarSolicitudInsumos($this, $solicitud, $secretario, $aporte, $garantia);
     $entrega = ['fecha_entrega' => '2026-10-17', 'condiciones' => $solicitud->lineas->mapWithKeys(fn ($l) => [$l->id => 'bueno'])->all()];
     $this->actingAs($secretario)->post(route('insumos.entregar', $solicitud), $entrega)->assertSessionHasErrors('operacion');
-    $this->actingAs($this->directivaInsumos)->post(route('finanzas.insumos.registrar', $solicitud))->assertSessionHasErrors('finanzas');
     $this->actingAs($ventanilla ? $secretario : $this->vecinoInsumos)->post(route('insumos.pago', $solicitud), [
         'fecha_pago' => '2026-10-17', 'medio_pago' => 'transferencia',
         'comprobante' => UploadedFile::fake()->create('total.pdf', 10, 'application/pdf'),
@@ -253,14 +252,12 @@ test('secretario valida el pago y entrega sin esperar el registro contable', fun
     $validacion = ['pago_verificado' => 1];
     if ($ventanilla) $validacion += $entrega + ['entregar_ahora' => 1];
     $this->post(route('insumos.validar-pago', $solicitud), $validacion)->assertSessionHasNoErrors();
-    expect($solicitud->fresh()->pago_validado_por)->toBe($secretario->id)->and($solicitud->pago_registrado_en)->toBeNull();
+    expect($solicitud->fresh()->pago_validado_por)->toBe($secretario->id)->and($solicitud->pago_registrado_en)->not->toBeNull();
     if (! $ventanilla) $this->post(route('insumos.entregar', $solicitud), $entrega)->assertSessionHasNoErrors();
     expect($solicitud->fresh()->estado)->toBe('entregado')->and($this->sillasInsumos->fresh()->disponibles())->toBe(2);
-    $this->assertDatabaseCount('ingresos', 0);
-    $this->post(route('finanzas.insumos.registrar', $solicitud))->assertForbidden();
+    $this->assertDatabaseCount('ingresos', $aporte > 0 ? 1 : 0);
     $this->get(route('ingresos.index'))->assertForbidden();
-    $this->actingAs($this->directivaInsumos)->get(route('dashboard'))->assertOk()->assertSee('Hay operaciones pendientes de revisión')->assertSee('bg-brand-600', false);
-    $this->post(route('finanzas.insumos.registrar', $solicitud))->assertSessionHasNoErrors();
+    $this->actingAs($this->directivaInsumos)->get(route('dashboard'))->assertOk()->assertDontSee('Hay operaciones pendientes de revisión');
     expect(Ingreso::saldoCaja())->toBe($aporte);
     $this->assertDatabaseCount('ingresos', $aporte > 0 ? 1 : 0);
     $this->assertDatabaseCount('garantias', $garantia > 0 ? 1 : 0);

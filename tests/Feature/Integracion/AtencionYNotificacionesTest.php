@@ -66,21 +66,23 @@ test('los demás roles no pueden gestionar atención aunque conozcan las rutas',
     $this->assertDatabaseCount('horarios_atencion', 1);
 })->with(['admin', 'tesorero', 'vecino']);
 
-test('las citas de firma se crean fuera del horario público y aprobar documentos solo recuerda habilitarlas', function () {
-    HorarioAtencion::create(['dia_semana' => 1, 'hora_inicio' => '09:00:00', 'hora_fin' => '12:00:00']);
+test('la firma se confirma sin agendamiento y se informa atención o contacto según disponibilidad', function (bool $conHorarios) {
+    $usuario = User::factory()->create(['role' => 'vecino']);
     $socio = Socio::create([
-        'nombre_completo' => 'Vecina por revisar', 'rut' => '12345678-5', 'direccion' => 'Pasaje 100',
+        'user_id' => $usuario->id, 'nombre_completo' => 'Vecina por revisar', 'rut' => '12345678-5', 'direccion' => 'Pasaje 100',
         'telefono' => '912345678', 'residente_desde' => '2020-01-01', 'estado' => 'pendiente',
     ]);
-    $this->followingRedirects()->patch(route('socios.update', $socio), ['estado' => 'por_firmar'])
-        ->assertOk()->assertSee('Recuerda habilitar horas disponibles')->assertSee(route('agenda.index'));
+    if ($conHorarios) HorarioAtencion::create(['dia_semana' => 1, 'hora_inicio' => '09:00:00', 'hora_fin' => '12:00:00']);
+    $this->patch(route('socios.update', $socio), ['estado' => 'por_firmar'])->assertSessionHasNoErrors();
+    $respuesta = $this->actingAs($usuario)->get(route('socios.create'))->assertOk()->assertDontSee('Reservar hora');
+    if ($conHorarios) $respuesta->assertSee('09:00–12:00');
+    else $respuesta->assertSee('directiva@contactojjvv.cl');
+    $this->get('/mi-cita')->assertNotFound();
+    $this->actingAs($this->presidente5)->get('/agenda')->assertNotFound();
+    $this->patch(route('socios.update', $socio), ['estado' => 'activo'])->assertSessionHasNoErrors();
+    expect($socio->fresh()->estado)->toBe('activo');
     $this->assertDatabaseCount('citas', 0);
-    $this->post(route('agenda.store'), [
-        'fecha' => now()->addDay()->toDateString(), 'hora_inicio' => '18:00', 'hora_fin' => '19:00', 'duracion' => 30,
-    ])->assertSessionHasNoErrors();
-    $this->assertDatabaseCount('citas', 2);
-    $this->assertDatabaseCount('horarios_atencion', 1);
-});
+})->with([false, true]);
 
 test('los puntos verdes indican pendientes para la directiva y desaparecen al resolverlos', function (string $rol) {
     $socio = Socio::create([

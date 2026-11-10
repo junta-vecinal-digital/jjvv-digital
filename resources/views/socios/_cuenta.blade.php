@@ -13,8 +13,7 @@
     <div class="p-6 ui-panel">
         <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">Crear cuenta de usuario</h3>
         <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            Para socios registrados en ventanilla. Define el correo y una contraseña inicial de al menos 10 caracteres.
-            El socio puede cambiarla después desde su perfil.
+            Contraseña inicial: mínimo 10 caracteres.
         </p>
 
         <form method="POST" action="{{ route('socios.cuenta', $socio) }}" class="space-y-4">

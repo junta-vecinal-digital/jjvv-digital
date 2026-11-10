@@ -27,7 +27,9 @@
                 <thead><tr><th>Fecha de reunión</th><th>Tipo</th><th>Escaneo</th><th>Consulta</th></tr></thead>
 
                     @forelse ($actas as $acta)
-                        <x-record-row :id="'acta_'.$acta->id" :columns="4" label="Ver acta"><x-slot name="summary"><td>{{ $acta->fecha->format('d/m/Y') }}</td><td>{{ \App\Models\Acta::TIPOS[$acta->tipo] }}</td><td>{{ $acta->escaneo_path ? 'Adjunto' : 'Sin escaneo' }}</td></x-slot>@include('actas._detalle')</x-record-row>
+                        <x-record-row :id="'acta_'.$acta->id" :columns="4" label="Ver acta"><x-slot name="summary"><td>{{ $acta->fecha->format('d/m/Y') }}</td><td>{{ \App\Models\Acta::TIPOS[$acta->tipo] }}</td><td>{{ $acta->escaneo_path ? 'Adjunto' : 'Sin escaneo' }}</td></x-slot>
+                            @include('actas._detalle')
+                        </x-record-row>
                     @empty
                         <tbody><tr><td colspan="4">No hay actas para mostrar.</td></tr></tbody>
                     @endforelse

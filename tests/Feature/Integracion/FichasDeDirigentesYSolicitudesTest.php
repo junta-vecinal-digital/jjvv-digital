@@ -55,7 +55,7 @@ test('dirigentes completan la inscripción y otro dirigente valida sin cambiar s
 
     $revisor = User::factory()->create(['role' => $rol === 'secretario' ? 'presidente' : 'secretario']);
     $this->actingAs($revisor)->patch(route('socios.update', $ficha), ['estado' => 'por_firmar'])->assertSessionHasNoErrors();
-    $this->actingAs($usuario)->get(route('citas.index'))->assertOk();
+    $this->actingAs($usuario)->get(route('socios.create'))->assertOk();
     $this->patch(route('socios.update', $ficha), ['estado' => 'activo'])->assertForbidden();
     $this->actingAs($revisor)->patch(route('socios.update', $ficha), ['estado' => 'activo'])->assertSessionHasNoErrors();
     $this->actingAs($usuario->fresh())->get(route('certificados.index'))->assertOk();
@@ -69,6 +69,7 @@ test('dirigentes con ficha activa solicitan certificado de residencia con el flu
     $this->actingAs($usuario)->post(route('certificados.store'), [
         'tipo' => 'residencia', 'nombre_solicitante' => $ficha->nombre_completo, 'rut_solicitante' => $ficha->rut,
         'direccion' => $ficha->direccion, 'dirigido_a' => 'Municipalidad', 'numero_transaccion' => 'TRX-RESIDENCIA',
+        'comprobante' => \Illuminate\Http\UploadedFile::fake()->create('residencia.pdf', 10, 'application/pdf'),
     ])->assertSessionHasNoErrors();
     expect(Certificado::sole()->estado)->toBe('solicitado')->and(Certificado::sole()->user_id)->toBe($usuario->id);
 })->with(['presidente', 'secretario', 'tesorero']);
@@ -82,11 +83,11 @@ test('tesorero solicita sede para sí sin gestionar importe ni reservas ajenas',
     ]))->assertSessionHasNoErrors();
     $reserva = Reserva::sole();
     expect($reserva->socio_id)->toBe($ficha->id)->and($reserva->responsable_rut)->toBe($ficha->rut)
-        ->and($reserva->valor_arriendo)->toBeNull()->and($reserva->canal)->toBe('en_linea');
-    $this->post(route('arriendos.aporte', $reserva), ['valor_arriendo' => 0])->assertForbidden();
+        ->and($reserva->valor_arriendo)->toBe(40000)->and($reserva->canal)->toBe('en_linea');
+    $this->post(route('arriendos.aprobar', $reserva), ['valor_arriendo' => 0])->assertForbidden();
     $this->post(route('arriendos.confirmar', $reserva))->assertForbidden();
     $presidente = User::factory()->create(['role' => 'presidente']);
-    $this->actingAs($presidente)->post(route('arriendos.aporte', $reserva), ['valor_arriendo' => 5000])->assertSessionHasNoErrors();
+    $this->actingAs($presidente)->post(route('arriendos.aprobar', $reserva), ['valor_arriendo' => 5000])->assertSessionHasNoErrors();
     $this->get(route('arriendos.show', $reserva))->assertOk()->assertDontSee('action="'.route('arriendos.comprobante.store', $reserva).'"', false);
     $this->post(route('arriendos.comprobante.store', $reserva), [
         'numero_transaccion' => 'TRX-AJENA',
@@ -94,13 +95,15 @@ test('tesorero solicita sede para sí sin gestionar importe ni reservas ajenas',
     $this->actingAs($tesorero)->get(route('arriendos.show', $reserva))->assertOk()->assertSee('action="'.route('arriendos.comprobante.store', $reserva).'"', false);
     $this->post(route('arriendos.comprobante.store', $reserva), [
         'numero_transaccion' => 'TRX-PROPIA',
+        'comprobante' => \Illuminate\Http\UploadedFile::fake()->create('sede.pdf', 10, 'application/pdf'),
     ])->assertSessionHasNoErrors();
 });
 
-test('la bandeja y formulario comunes conservan actividades gratuitas y reservas de ventanilla', function () {
+test('la bandeja y formulario comunes cobran la tarifa fija en actividades y ventanilla', function () {
     $presidente = User::factory()->create(['role' => 'presidente']);
     $this->actingAs($presidente)->post(route('arriendos.store'), horarioCierre([
-        'tipo_actividad' => 'actividad', 'valor_arriendo' => 0,
+        'actividad_reserva' => 'actividad', 'modalidad_solicitante' => 'manual', 'responsable_nombre' => 'Dirigente responsable',
+        'responsable_rut' => '12345678-5', 'responsable_direccion' => 'Calle 123', 'responsable_telefono' => '912345678',
     ]))->assertSessionHasNoErrors();
     $actividad = Reserva::sole();
     $this->post(route('arriendos.store'), horarioCierre([
@@ -113,8 +116,9 @@ test('la bandeja y formulario comunes conservan actividades gratuitas y reservas
     $this->get(route('arriendos.show', $reserva))->assertOk()->assertSee('action="'.route('arriendos.comprobante.store', $reserva).'"', false);
     $this->post(route('arriendos.comprobante.store', $reserva), [
         'numero_transaccion' => 'TRX-VENTANILLA',
+        'comprobante' => \Illuminate\Http\UploadedFile::fake()->create('sede.pdf', 10, 'application/pdf'),
     ])->assertSessionHasNoErrors();
-    $this->post(route('arriendos.store'), horarioCierre(['tipo_actividad' => 'actividad', 'valor_arriendo' => 1]))->assertSessionHasErrors('valor_arriendo');
+    expect($actividad->valor_arriendo)->toBe(40000)->and($actividad->valor_garantia)->toBe(40000);
     $this->assertDatabaseCount('reservas', 2);
     $this->assertDatabaseCount('socios', 0);
 });
@@ -136,7 +140,7 @@ test('representantes externos requieren RUT válido y el préstamo conserva su i
     expect(SolicitudInsumo::sole()->solicitante_rut)->toBe('12345678-5');
     $grupo->update(['representante_rut' => null]);
     $this->post(route('insumos.store'), $solicitud)->assertSessionHasErrors('solicitante_rut');
-    $this->post(route('reservas.store'), horarioCierre(['tipo' => 'grupo', 'grupo_id' => $grupo->id]))->assertSessionHasErrors('reserva');
+    $this->post(route('reservas.store'), horarioCierre(['tipo' => 'grupo', 'grupo_id' => $grupo->id]))->assertSessionHasErrors('responsable_rut');
     expect(SolicitudInsumo::sole()->solicitante_rut)->toBe('12345678-5');
     $this->assertDatabaseCount('socios', 0);
 });

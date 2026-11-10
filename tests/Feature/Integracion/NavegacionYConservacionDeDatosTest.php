@@ -21,11 +21,13 @@ test('la gestión se separa del calendario y guarda en Reservas con las mismas v
     $fecha = now()->addDay();
     $this->post(route('reservas.store'), [
         'fecha' => $fecha->toDateString(), 'hora_inicio' => '10:00', 'hora_fin' => '11:00', 'tipo' => 'actividad',
-    ])->assertSessionHasNoErrors()->assertRedirect(route('reservas.index', ['semana' => $fecha->copy()->startOfWeek()->toDateString()]));
+        'modalidad_solicitante' => 'manual', 'responsable_nombre' => 'Vecino de reserva', 'responsable_rut' => '11111111-1',
+        'responsable_direccion' => 'Calle 123', 'responsable_telefono' => '912345678',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('reservas.index'));
     $this->assertDatabaseCount('reservas', 1);
     $this->post(route('reservas.store'), [
         'fecha' => $fecha->toDateString(), 'hora_inicio' => '10:00', 'hora_fin' => '11:00', 'tipo' => 'actividad',
-    ])->assertSessionHasErrors('reserva');
+    ])->assertSessionHasErrors('arriendo');
     $this->assertDatabaseCount('reservas', 1);
 })->with(['presidente', 'secretario']);
 
@@ -100,13 +102,15 @@ test('socios separa activos pendientes y archivo sin perder la búsqueda', funct
     }
     $this->actingAs(User::factory()->create(['role' => $rol]));
     $this->get(route('socios.index'))->assertOk()
+        ->assertViewHas('socios', fn ($lista) => $lista->total() === 2 && $lista->every(fn ($socio) => in_array($socio->estado, ['pendiente', 'por_firmar'], true)));
+    $this->get(route('socios.index', ['estado' => 'activo']))->assertOk()
         ->assertViewHas('socios', fn ($lista) => $lista->pluck('estado')->all() === ['activo']);
     $this->get(route('socios.index', ['estado' => 'pendientes']))->assertOk()
         ->assertViewHas('socios', fn ($lista) => $lista->total() === 2 && $lista->every(fn ($socio) => in_array($socio->estado, ['pendiente', 'por_firmar'], true)));
     $this->get(route('socios.index', ['estado' => 'pendientes', 'buscar' => 'Ficha por_firmar']))->assertOk()
         ->assertViewHas('socios', fn ($lista) => $lista->pluck('estado')->all() === ['por_firmar']);
     foreach (['rechazado', 'inactivo'] as $estado) {
-        $this->get(route('socios.archivo', ['estado' => $estado]))->assertOk()
+        $this->get(route('socios.index', ['seccion' => 'archivo', 'estado' => $estado]))->assertOk()
             ->assertViewHas('socios', fn ($lista) => $lista->pluck('estado')->all() === [$estado]);
     }
 })->with(['presidente', 'secretario']);
@@ -129,4 +133,68 @@ test('la edición en fila recupera los valores solo del proyecto con errores', f
     expect($proyecto->fresh()->titulo)->toBe('Proyecto que se edita')
         ->and($proyecto->fresh()->estado)->toBe('postulado')
         ->and($otro->fresh()->organismo)->toBe('Municipalidad');
+});
+
+
+test('el menú agrupa los módulos y deja la cuenta y la portada en sus accesos acordados', function () {
+    $respuesta = $this->actingAs($this->presidenteInterfaz)->get(route('dashboard'))->assertOk();
+    preg_match('/<aside\b[^>]*id="sidebar"[\s\S]*?<\/aside>/', $respuesta->getContent(), $menu);
+    expect($menu)->toHaveCount(1);
+    $html = $menu[0];
+    $posiciones = array_map(fn ($texto) => strpos($html, $texto), [
+        'Atención a vecinos', 'Socios y agrupaciones', 'Certificados', 'Reservas', 'Calendario',
+        'Gestión directiva', 'Inventario', 'Ingresos y egresos', 'Reportes',
+        'Informaciones', 'Horarios de atención', 'Noticias', 'Actas',
+    ]);
+    expect($posiciones)->not->toContain(false);
+    $ordenadas = $posiciones;
+    sort($ordenadas);
+    expect($posiciones)->toBe($ordenadas);
+    foreach (['socios.archivo', 'certificados.index', 'profile.edit', 'grupos.index', 'proyectos.index', 'auditoria.index', 'finanzas.arriendos.index'] as $ruta) {
+        expect($html)->not->toContain('href="'.route($ruta).'"');
+    }
+    expect($html)->toContain('href="'.url('/').'"')->toContain('JJVV Digital')
+        ->not->toContain('Mi cuenta')->not->toContain('Mis certificados')->not->toContain('Portada pública');
+    $respuesta->assertSee('Mi perfil')->assertSee('Cerrar sesión')->assertSee(route('profile.edit'))->assertSee(route('logout'));
+});
+
+test('perfil permite llegar a la ficha y desde ella a los certificados personales', function () {
+    $usuario = User::factory()->create(['role' => 'vecino']);
+    Socio::create([
+        'user_id' => $usuario->id, 'nombre_completo' => 'Socio de navegación', 'rut' => '12345678-5',
+        'direccion' => 'Pasaje 123', 'telefono' => '912345678', 'residente_desde' => '2020-01-01', 'estado' => 'activo',
+    ]);
+    $this->actingAs($usuario)->get(route('profile.edit'))->assertOk()->assertSee('Mi ficha de socio')->assertSee(route('socios.create'));
+    $this->get(route('socios.create'))->assertOk()->assertSee(route('certificados.index'));
+    $this->get(route('certificados.index'))->assertOk()->assertSee('Solicitudes y documentos')->assertSee('Obtener certificado');
+    $this->get(route('certificados.index', ['crear' => 1]))->assertOk()
+        ->assertDontSee('name="aporte"', false)->assertSee('Comprobante de transacción');
+    $this->actingAs($this->presidenteInterfaz)->get(route('admin.certificados.create'))->assertOk()
+        ->assertSee('$1.000')->assertDontSee('name="aporte"', false)->assertSee('Comprobante de transferencia');
+});
+
+test('inventario finanzas y atención reúnen sus apartados mediante pestañas', function () {
+    $this->actingAs($this->presidenteInterfaz);
+    foreach (['inventario.index', 'inventario.prestamos.index'] as $ruta) {
+        $this->get(route($ruta))->assertOk()->assertSee('Existencias')->assertSee('Historial de préstamos')
+            ->assertSee(route('inventario.index'))->assertSee(route('inventario.prestamos.index'));
+    }
+    foreach (['ingresos.index', 'egresos.index', 'finanzas.arriendos.index'] as $ruta) {
+        $this->get(route($ruta))->assertOk()->assertSee(route('ingresos.index'))->assertSee(route('egresos.index'))
+            ->assertSee(route('finanzas.arriendos.index'))->assertSee('Garantías');
+    }
+    $this->get(route('atencion.index'))->assertOk()->assertSee('Horarios de atención')->assertDontSee('Agenda de firmas');
+    $this->get(route('grupos.index'))->assertOk()->assertSee('Socios y agrupaciones')->assertSee(route('socios.index'));
+    $this->get(route('proyectos.index'))->assertOk()->assertSee('Noticias')->assertSee(route('noticias.gestion'));
+    $this->get(route('reservas.index'))->assertOk()->assertSee(route('calendario.index'))->assertSee('Consultar calendario');
+});
+
+test('el detalle de agrupación se renderiza y no muestra la instrucción de inclusión', function () {
+    $grupo = Grupo::create([
+        'nombre' => 'Agrupación de navegación', 'representante_nombre' => 'Representante visible', 'representante_rut' => '12345678-5',
+        'contacto_correo' => 'contacto-agrupacion@example.com',
+    ]);
+    $this->actingAs($this->presidenteInterfaz)->get(route('grupos.index'))->assertOk()
+        ->assertSee($grupo->nombre)->assertSee('Representante vigente')->assertSee('contacto-agrupacion@example.com')
+        ->assertDontSee("@include('grupos._detalle')", false)->assertDontSee('Horarios fijos semanales');
 });

@@ -25,43 +25,72 @@ function datosCertificadoAporte(array $cambios = []): array
 {
     return array_replace([
         'tipo' => 'residencia', 'nombre_solicitante' => 'Vecino de prueba', 'rut_solicitante' => '12345678-5',
-        'direccion' => 'Calle 123', 'dirigido_a' => 'Municipalidad', 'aporte' => 0,
+        'direccion' => 'Calle 123', 'dirigido_a' => 'Municipalidad', 'aporte' => 1000,
     ], $cambios);
 }
 
-test('residencia sin aporte se solicita y emite sin respaldo ni ingreso', function () {
+test('residencia fija mil pesos aunque el cliente o el parámetro indiquen otro monto', function (int $monto) {
     Parametro::where('clave', 'certificado_residencia_valor')->update(['valor' => '0']);
-    $this->actingAs($this->vecinoAporte)->post(route('certificados.store'), datosCertificadoAporte())->assertSessionHasNoErrors();
+    $this->actingAs($this->vecinoAporte)->post(route('certificados.store'), datosCertificadoAporte([
+        'aporte' => $monto, 'numero_transaccion' => 'TRX-FIJO',
+        'comprobante' => UploadedFile::fake()->create('transferencia.pdf', 10, 'application/pdf'),
+    ]))->assertSessionHasNoErrors();
     $certificado = Certificado::sole();
-    expect((int) $certificado->aporte)->toBe(0)->and($certificado->comprobante_path)->toBeNull()->and($certificado->medio_pago)->toBeNull();
-    $this->actingAs($this->emisorAporte)->post(route('admin.certificados.emitir', $certificado), datosCertificadoAporte(['documentos_verificados' => 1]))->assertSessionHasNoErrors();
-    expect($certificado->fresh()->estado)->toBe('emitido');
-    $this->assertDatabaseCount('ingresos', 0);
-    expect(Storage::disk('local')->allFiles())->toBe([]);
+    expect((int) $certificado->aporte)->toBe(1000)->and($certificado->medio_pago)->toBe('transferencia');
+    Storage::disk('local')->assertExists($certificado->comprobante_path);
+})->with([0, 2500, -1]);
+
+test('ventanilla aplica mil pesos sin importe enviado y exige documentos y pago', function () {
+    $datos = datosCertificadoAporte(['residencia_6_meses' => 1, 'medio_pago' => 'efectivo', 'talonario' => 'T-FIJO']);
+    unset($datos['aporte']);
+    $this->actingAs($this->emisorAporte)->post(route('admin.certificados.store'), $datos)
+        ->assertSessionHasErrors(['documentos_verificados', 'pago_verificado']);
+    $this->assertDatabaseCount('certificados', 0);
+    $this->post(route('admin.certificados.store'), $datos + ['documentos_verificados' => 1, 'pago_verificado' => 1])
+        ->assertSessionHasNoErrors();
+    expect(Certificado::sole()->estado)->toBe('emitido')->and((int) Certificado::sole()->aporte)->toBe(1000)
+        ->and(Certificado::sole()->comprobante_path)->toBeNull();
 });
 
-test('ventanilla permite residencia con aporte cero conservando verificación de documentos', function () {
-    $datos = datosCertificadoAporte(['residencia_6_meses' => 1]);
-    $this->actingAs($this->emisorAporte)->post(route('admin.certificados.store'), $datos)->assertSessionHasErrors('documentos_verificados');
-    $this->post(route('admin.certificados.store'), $datos + ['documentos_verificados' => 1])->assertSessionHasNoErrors();
-    expect(Certificado::sole()->estado)->toBe('emitido')->and((int) Certificado::sole()->aporte)->toBe(0);
-    $this->assertDatabaseCount('ingresos', 0);
-});
-
-test('el aporte configurado se fija al solicitar y exige transacción y verificación antes del registro financiero', function () {
-    Parametro::where('clave', 'certificado_residencia_valor')->update(['valor' => '2500']);
+test('el monto fijo y el comprobante se conservan al emitir y registrar el ingreso', function () {
     $datos = datosCertificadoAporte(['aporte' => 99999]);
-    $this->actingAs($this->vecinoAporte)->post(route('certificados.store'), $datos)->assertSessionHasErrors('numero_transaccion');
-    $this->post(route('certificados.store'), $datos + ['numero_transaccion' => 'TRX-2500'])->assertSessionHasNoErrors();
+    $this->actingAs($this->vecinoAporte)->post(route('certificados.store'), $datos)
+        ->assertSessionHasErrors(['numero_transaccion', 'comprobante']);
+    $this->post(route('certificados.store'), $datos + [
+        'numero_transaccion' => 'TRX-FIJO', 'comprobante' => UploadedFile::fake()->create('pago.pdf', 10, 'application/pdf'),
+    ])->assertSessionHasNoErrors();
     $certificado = Certificado::sole();
-    expect((int) $certificado->aporte)->toBe(2500)->and($certificado->comprobante_path)->toBeNull();
+    $path = $certificado->comprobante_path;
     Parametro::where('clave', 'certificado_residencia_valor')->update(['valor' => '7000']);
-    $this->actingAs($this->emisorAporte)->post(route('admin.certificados.emitir', $certificado), datosCertificadoAporte(['documentos_verificados' => 1]))->assertSessionHasErrors('pago_verificado');
-    $this->post(route('admin.certificados.emitir', $certificado), datosCertificadoAporte(['documentos_verificados' => 1, 'pago_verificado' => 1, 'aporte' => 99999]))->assertSessionHasNoErrors();
-    $this->assertDatabaseCount('ingresos', 0);
-    $this->post(route('ingresos.certificados.registrar', $certificado))->assertSessionHasNoErrors();
-    expect(Ingreso::sole()->monto)->toBe(2500)->and((int) $certificado->fresh()->aporte)->toBe(2500);
+    $this->actingAs($this->emisorAporte)->post(route('admin.certificados.emitir', $certificado), [
+        'validar_emitir' => 1, 'documentos_verificados' => 1,
+    ])->assertSessionHasErrors('pago_verificado');
+    $this->post(route('admin.certificados.emitir', $certificado), [
+        'validar_emitir' => 1, 'documentos_verificados' => 1, 'pago_verificado' => 1, 'aporte' => 99999,
+    ])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('ingresos', 1);
+    expect(Ingreso::sole()->monto)->toBe(1000)->and((int) $certificado->fresh()->aporte)->toBe(1000)
+        ->and(Ingreso::sole()->comprobante_path)->toBe($path);
+    Storage::disk('local')->assertExists($path);
 });
+
+test('residencia rechaza un adjunto inválido sin crear solicitud ni guardar archivos', function (string $caso) {
+    $archivo = $caso === 'tipo' ? UploadedFile::fake()->create('archivo.txt', 1, 'text/plain')
+        : UploadedFile::fake()->create('grande.pdf', 5121, 'application/pdf');
+    $this->actingAs($this->vecinoAporte)->post(route('certificados.store'), datosCertificadoAporte([
+        'numero_transaccion' => 'TRX-INVALIDO', 'comprobante' => $archivo,
+    ]))->assertSessionHasErrors('comprobante');
+    $this->assertDatabaseCount('certificados', 0);
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+})->with(['tipo', 'tamaño']);
+
+test('emitir una solicitud histórica conserva el importe originalmente guardado', function (int $monto) {
+    $certificado = Certificado::create(datosCertificadoAporte(['aporte' => $monto]));
+    $this->actingAs($this->emisorAporte)->post(route('admin.certificados.emitir', $certificado), [
+        'validar_emitir' => 1, 'documentos_verificados' => 1, 'pago_verificado' => 1,
+    ])->assertSessionHasNoErrors();
+    expect((int) $certificado->fresh()->aporte)->toBe($monto)->and($certificado->estado)->toBe('emitido');
+})->with([0, 2500]);
 
 test('identidad del otorgante queda fija al renombrar cambiar rol o eliminar su cuenta', function () {
     $certificado = Certificado::create(datosCertificadoAporte());
@@ -88,7 +117,7 @@ test('ingreso manual permite archivo en lugar de número y protege el respaldo t
     $usuario = User::factory()->create(['role' => $rol]);
     $datos = [
         'concepto' => 'otros', 'fecha_pago' => now()->toDateString(), 'monto' => 5000, 'medio_pago' => 'transferencia',
-        'observaciones' => 'Aporte voluntario para la comunidad',
+        'observaciones' => 'Aporte para la comunidad',
     ];
     $this->actingAs($usuario)->post(route('ingresos.store'), $datos)->assertSessionHasErrors(['numero_transaccion', 'comprobante']);
     $this->post(route('ingresos.store'), $datos + ['comprobante' => UploadedFile::fake()->create('aporte.pdf', 10, 'application/pdf')])->assertSessionHasNoErrors();

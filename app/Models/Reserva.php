@@ -13,6 +13,9 @@ use Carbon\Carbon;
 /** Reserva de la sede y validación de horarios y superposiciones (RFS-44 a RFS-48). */
 class Reserva extends Model
 {
+    public const PRECIO_ARRIENDO = 40000;
+    public const MONTO_GARANTIA = 40000;
+
     protected $fillable = [
         'tipo', 'estado', 'inicio', 'fin', 'motivo',
         'grupo_id', 'socio_id', 'horario_fijo_id', 'creado_por',
@@ -40,6 +43,18 @@ class Reserva extends Model
         'arriendo' => 'Arriendo',
         'actividad' => 'Actividad de la junta',
     ];
+
+    public function registrarIngreso(User $autor, string $medioPago, ?string $talonario): void
+    {
+        if ($this->valor_arriendo <= 0 || $this->ingresos()->exists()) return;
+        Ingreso::create([
+            'reserva_id' => $this->id, 'concepto' => 'arriendo', 'monto' => $this->valor_arriendo,
+            'fecha_pago' => $this->validado_en->toDateString(), 'medio_pago' => $medioPago, 'talonario' => $talonario,
+            'numero_transaccion' => $this->numero_transaccion, 'comprobante_path' => $this->comprobante_arriendo_path,
+            'observaciones' => 'Arriendo de sede #'.$this->id.'. Garantía registrada por separado.',
+            'registrado_por' => $autor->id,
+        ]);
+    }
 
     public function etiquetaTipo(): string
     {
@@ -116,10 +131,9 @@ class Reserva extends Model
 
     /**
      * RFS-46 y RFS-48: valida una reserva puntual (mismo día, bloques y superposición con
-     * otras reservas y con horarios fijos de grupo). Devuelve el error o null.
-     * $ignorarHorarioFijoId se usa al generar las reservas de ese mismo horario fijo.
+     * otras reservas). Devuelve el error o null.
      */
-    public static function errorDeConflicto(Carbon $inicio, Carbon $fin, ?int $ignorarHorarioFijoId = null): ?string
+    public static function errorDeConflicto(Carbon $inicio, Carbon $fin): ?string
     {
         if (! $inicio->isSameDay($fin)) {
             return 'La reserva debe quedar dentro de un mismo día.';
@@ -138,15 +152,7 @@ class Reserva extends Model
             return 'Ese horario ya está ocupado por otra reserva.';
         }
 
-        $choqueFijo = HorarioFijo::where('dia_semana', $inicio->isoWeekday())
-            ->when($ignorarHorarioFijoId, fn ($q, $id) => $q->where('id', '!=', $id))
-            ->whereDoesntHave('reservas', fn ($q) => $q->where('estado', 'cancelada')
-                ->whereDate('inicio', $inicio->toDateString()))
-            ->where('hora_inicio', '<', $fin->format('H:i'))
-            ->where('hora_fin', '>', $inicio->format('H:i'))
-            ->exists();
-
-        return $choqueFijo ? 'Ese horario está ocupado por el horario fijo de un grupo.' : null;
+        return null;
     }
 
     private static function minutos(string $hora): int

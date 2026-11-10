@@ -10,7 +10,7 @@ test('un representante manual puede reservar sin ficha ni cuenta y se conserva s
     $this->actingAs($presidente);
     $datos = [
         'nombre' => 'Taller vecinal', 'origen_representante' => 'manual',
-        'representante_nombre' => 'Ana Representante', 'representante_rut' => '12345678-5', 'representante_telefono' => '912345678',
+        'representante_nombre' => 'Ana Representante', 'representante_rut' => '12345678-5', 'representante_telefono' => '912345678', 'representante_direccion' => 'Calle 123',
         'usar_contacto_representante' => 1,
     ];
     $this->post(route('grupos.store'), $datos)->assertSessionHasNoErrors()->assertRedirect();
@@ -32,7 +32,7 @@ test('un representante manual puede reservar sin ficha ni cuenta y se conserva s
     $this->post(route('reservas.store'), [
         'tipo' => 'grupo', 'grupo_id' => $grupo->id, 'fecha' => now()->addDay()->toDateString(),
         'hora_inicio' => '11:00', 'hora_fin' => '12:00',
-    ])->assertSessionHasErrors('reserva');
+    ])->assertSessionHasErrors('grupo_id');
     $this->assertDatabaseCount('reservas', 1);
 });
 
@@ -52,20 +52,22 @@ test('un dirigente sin ficha puede autocompletar el representante y copiar su co
     $this->assertDatabaseCount('socios', 0);
 });
 
-test('renombrar y desactivar una actividad gratuita conserva las reservas anteriores', function () {
+test('renombrar y desactivar una actividad con tarifa fija conserva las reservas anteriores', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $presidente = User::factory()->create(['role' => 'presidente']);
     $this->actingAs($admin)->post(route('parametros.actividades.store'), ['nombre_actividad' => 'Taller cultural'])
         ->assertSessionHasNoErrors();
     $tipo = TipoActividad::where('nombre', 'Taller cultural')->sole();
-    $datos = ['tipo' => $tipo->clave, 'fecha' => now()->addDay()->toDateString(), 'hora_inicio' => '10:00', 'hora_fin' => '11:00'];
+    $datos = ['tipo' => $tipo->clave, 'fecha' => now()->addDay()->toDateString(), 'hora_inicio' => '10:00', 'hora_fin' => '11:00',
+        'modalidad_solicitante' => 'manual', 'responsable_nombre' => 'Vecino de actividad', 'responsable_rut' => '11111111-1',
+        'responsable_direccion' => 'Calle 123', 'responsable_telefono' => '912345678'];
     $this->actingAs($presidente)->post(route('reservas.store'), $datos)->assertSessionHasNoErrors();
     expect(Reserva::sole()->tipo_nombre)->toBe('Taller cultural');
     $this->actingAs($admin)->put(route('parametros.actividades.update', $tipo), ['nombre_actividad' => 'Encuentro cultural', 'activo' => 0])
         ->assertSessionHasNoErrors();
     expect(Reserva::sole()->etiquetaTipo())->toBe('Taller cultural');
     $this->actingAs($presidente)->post(route('reservas.store'), array_replace($datos, ['hora_inicio' => '11:00', 'hora_fin' => '12:00']))
-        ->assertSessionHasErrors('tipo');
+        ->assertSessionHasErrors('actividad_reserva');
     $this->assertDatabaseCount('reservas', 1);
 });
 

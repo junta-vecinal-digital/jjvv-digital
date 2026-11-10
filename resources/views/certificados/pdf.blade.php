@@ -1,8 +1,6 @@
 @php
     $esValido = $c->estado === 'emitido';
     $marca = match ($c->estado) {
-        'solicitado' => 'BORRADOR - SIN VALIDEZ',
-        'rechazado' => 'RECHAZADO',
         'anulado' => 'ANULADO',
         default => null,
     };

@@ -52,24 +52,25 @@
 @endif
 @if (! $esEgreso && $movimiento->estaAnulado())
     @if ($movimiento->solicitudInsumo && $movimiento->solicitudInsumo->pago_registrado_en && $movimiento->solicitudInsumo->monto > 0 && ! $movimiento->solicitudInsumo->ingresos->contains(fn ($i) => ! $i->estaAnulado()))
-        @include('finanzas._aprobar-pendiente', ['tipo' => 'insumos', 'registro' => $movimiento->solicitudInsumo, 'operacionFormulario' => $operacion])
+        <form method="POST" action="{{ route('finanzas.insumos.reingresar', $movimiento->solicitudInsumo) }}">
+            @csrf<input type="hidden" name="operacion" value="{{ $operacion }}">
+            <x-secondary-button type="submit">Reingresar cobro anulado</x-secondary-button>
+        </form>
     @elseif ($movimiento->reserva && $movimiento->reserva->validado_en && $movimiento->reserva->valor_arriendo > 0 && ! $movimiento->reserva->ingresos->contains(fn ($i) => ! $i->estaAnulado()))
         <h3 class="font-semibold">Reingresar aporte anulado</h3>
-        <p class="text-sm text-gray-500">Se conservan los datos del aporte original y la garantía recibida.</p>
-        <form method="POST" action="{{ route('finanzas.arriendos.registrar', $movimiento->reserva) }}">
+        <form method="POST" action="{{ route('finanzas.arriendos.reingresar', $movimiento->reserva) }}">
             @csrf
             <input type="hidden" name="operacion" value="{{ $operacion }}">
             <input type="hidden" name="fecha_pago" value="{{ $movimiento->fecha_pago->toDateString() }}">
             <input type="hidden" name="medio_pago" value="{{ $movimiento->medio_pago }}">
             <input type="hidden" name="talonario" value="{{ $movimiento->talonario }}">
-            <label class="flex items-start gap-2"><input type="checkbox" required> Confirmo el reingreso del aporte anulado sin repetir la garantía.</label>
+            <label class="flex items-start gap-2"><input type="checkbox" required> Confirmo el reingreso del cobro anulado.</label>
             <x-primary-button>Reingresar aporte anulado</x-primary-button>
         </form>
     @elseif ($movimiento->garantia && $movimiento->garantia->estado === 'retenida' && ! $movimiento->garantia->ingresos->contains(fn ($i) => ! $i->estaAnulado()))
         <form method="POST" action="{{ route('finanzas.garantias.registrar-retencion', $movimiento->garantia) }}">
             @csrf
             <input type="hidden" name="operacion" value="{{ $operacion }}">
-            <p>Se conserva la resolución original de la garantía.</p>
             <x-primary-button>Reingresar ingreso por retención</x-primary-button>
         </form>
     @endif

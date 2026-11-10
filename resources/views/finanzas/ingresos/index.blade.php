@@ -4,7 +4,6 @@
         <x-finanzas-tabs />
         @include('finanzas._avisos')
         <div class="ui-balance"><span>Saldo de caja</span><strong>${{ number_format($saldo, 0, ',', '.') }}</strong></div>
-        @include('finanzas._pendientes')
         <h2 class="text-xl font-semibold">Ingresos registrados</h2>
         <section class="ui-panel overflow-x-auto"><table class="ui-table">
             <thead><tr><th>Fecha / concepto</th><th>Monto</th><th>Estado</th><th>Detalle</th></tr></thead>

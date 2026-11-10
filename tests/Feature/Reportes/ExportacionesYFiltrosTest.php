@@ -81,8 +81,7 @@ test('reporte financiero incluye extremos del período resta devoluciones y no d
     $antes = Auditoria::count();
     $this->get(route('reportes.financieros', ['desde' => '2026-10-01', 'hasta' => '2026-10-31']))->assertOk()
         ->assertViewHas('totales', ['ingresos' => 18000, 'egresos' => 2000, 'devoluciones' => 5000, 'neto' => 11000])
-        ->assertViewHas('movimientos', fn ($filas) => $filas->count() === 6)
-        ->assertViewHas('reservas', fn ($reservas) => $reservas->count() === 1);
+        ->assertViewHas('movimientos', fn ($filas) => $filas->count() === 6);
     expect(Auditoria::count())->toBe($antes);
 });
 
@@ -91,8 +90,7 @@ test('filtra movimientos por grupo incluyendo préstamos y retenciones y separa 
     $totales = $sinGrupo ? ['ingresos' => 5000, 'egresos' => 2000, 'devoluciones' => 5000, 'neto' => -2000]
         : ['ingresos' => 13000, 'egresos' => 0, 'devoluciones' => 0, 'neto' => 13000];
     $this->get(route('reportes.financieros', ['desde' => '2026-10-01', 'hasta' => '2026-10-31', 'grupo_id' => $sinGrupo ? 'sin_grupo' : $grupo->id]))
-        ->assertOk()->assertViewHas('totales', $totales)
-        ->assertViewHas('reservas', fn ($reservas) => $reservas->count() === ($sinGrupo ? 0 : 1));
+        ->assertOk()->assertViewHas('totales', $totales);
 })->with([true, false]);
 
 test('el concepto aporte de grupos no inventa una agrupación sin vínculo guardado', function () {
@@ -104,7 +102,7 @@ test('el concepto aporte de grupos no inventa una agrupación sin vínculo guard
 
 test('consulta y PDF financieros rechazan filtros inválidos', function (array $cambios, string $campo) {
     $filtros = array_replace(['desde' => '2026-10-01', 'hasta' => '2026-10-31'], $cambios);
-    foreach (['reportes.financieros', 'reportes.financieros.pdf'] as $ruta) {
+    foreach (['reportes.financieros', 'reportes.financieros.pdf', 'reportes.garantias', 'reportes.garantias.pdf', 'reportes.recursos', 'reportes.recursos.pdf'] as $ruta) {
         $this->from(route('reportes.financieros'))->get(route($ruta, $filtros))->assertSessionHasErrors($campo);
     }
 })->with([
@@ -164,7 +162,7 @@ test('PDFs se descargan como archivos PDF con acceso autorizado', function (stri
     $respuesta = $this->get(route('reportes.'.$tipo.'.pdf', $tipo === 'financieros' ? ['desde' => '2026-10-01', 'hasta' => '2026-10-31'] : []))
         ->assertOk()->assertHeader('Content-Type', 'application/pdf');
     expect($respuesta->getContent())->toStartWith('%PDF-')->and($respuesta->headers->get('Content-Disposition'))->toContain('attachment');
-})->with(['socios', 'financieros']);
+})->with(['socios', 'financieros', 'garantias', 'recursos']);
 
 test('permisos de reportes distinguen finanzas socios y roles sin acceso', function (string $rol, bool $finanzas, bool $socios) {
     $this->actingAs(User::factory()->create(['role' => $rol]));
@@ -183,7 +181,7 @@ test('permisos de reportes distinguen finanzas socios y roles sin acceso', funct
 
 test('reportes y exportaciones requieren iniciar sesión', function () {
     auth()->logout();
-    foreach (['index', 'financieros', 'financieros.pdf', 'socios', 'socios.pdf', 'socios.excel'] as $ruta) {
+    foreach (['index', 'financieros', 'financieros.pdf', 'garantias', 'garantias.pdf', 'recursos', 'recursos.pdf', 'socios', 'socios.pdf', 'socios.excel'] as $ruta) {
         $this->get(route('reportes.'.$ruta))->assertRedirect(route('login'));
     }
 });

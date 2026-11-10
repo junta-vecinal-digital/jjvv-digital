@@ -1,6 +1,7 @@
 <x-app-layout>
-    <x-slot name="header"><x-page-heading title="Registrar insumo" description="Consulta las existencias y ajusta la cantidad total de cada insumo.">@unless(request('crear'))<a href="{{ route('inventario.index', ['crear' => 1]) }}" class="ui-button ui-button-primary">Registrar insumo</a>@endunless</x-page-heading></x-slot>
+    <x-slot name="header"><x-page-heading title="Inventario">@unless(request('crear'))<a href="{{ route('inventario.index', ['crear' => 1]) }}" class="ui-button ui-button-primary">Registrar insumo</a>@endunless</x-page-heading></x-slot>
     <div class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <x-inventario-tabs />
 
         @if (session('status'))
             <p role="status" class="rounded-lg bg-green-100 p-4 text-sm text-green-800 dark:bg-green-900/40 dark:text-green-200">{{ session('status') }}</p>
@@ -26,7 +27,7 @@
                             @endif
                         @endforeach
                     </select>
-                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Los insumos que ya tienen existencias se ajustan con Editar cantidad. Para agregar otro tipo al catálogo, contacta al administrador.</p>
+                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">¿Falta un tipo de insumo? Solicítalo al administrador.</p>
                     <x-input-error :messages="$errors->get('tipo_insumo_id')" class="mt-2" />
                 </div>
                 <div>
@@ -42,7 +43,7 @@
         <section class="ui-panel overflow-x-auto"><table class="ui-table"><thead><tr><th>Insumo</th><th>Disponibles</th><th>Total</th><th>Comprometidas / fuera de servicio</th><th>Acción</th></tr></thead>
         @forelse($items as $item)<x-record-row :id="'item_'.$item->id" :columns="5" label="Editar cantidad"><x-slot name="summary"><td><strong>{{ $item->nombre }}</strong><span class="ui-sub">{{ $item->tipoInsumo ? \App\Models\TipoInsumo::CATEGORIAS[$item->tipoInsumo->categoria] : 'Sin categoría' }}</span></td><td class="font-semibold">{{ $item->disponibles() }}</td><td>{{ $item->cantidad }}</td><td>{{ (int)$item->reservadas }} reservadas<span class="ui-sub">{{ (int)$item->prestadas }} en préstamo · {{ (int)$item->fuera_servicio }} fuera de servicio</span></td></x-slot>
         <h2 class="text-xl font-semibold">Editar cantidad · {{ $item->nombre }}</h2>
-        <form method="POST" action="{{ route('inventario.update', $item) }}">@csrf @method('PUT')<input type="hidden" name="operacion" value="item_{{ $item->id }}"><input type="hidden" name="_item" value="{{ $item->id }}"><x-input-label :for="'total_'.$item->id" value="Cantidad total" /><x-text-input :id="'total_'.$item->id" name="cantidad_total" type="number" :min="$item->cantidad - $item->disponibles()" max="4294967295" :value="old('operacion') === 'item_'.$item->id ? old('cantidad_total') : $item->cantidad" required /><p class="text-sm text-gray-500">Mínimo actual: {{ $item->cantidad - $item->disponibles() }}. La disponibilidad se comprobará al guardar.</p><div><x-primary-button>Guardar cantidad</x-primary-button></div></form>
+        <form method="POST" action="{{ route('inventario.update', $item) }}">@csrf @method('PUT')<input type="hidden" name="operacion" value="item_{{ $item->id }}"><input type="hidden" name="_item" value="{{ $item->id }}"><x-input-label :for="'total_'.$item->id" value="Cantidad total" /><x-text-input :id="'total_'.$item->id" name="cantidad_total" type="number" :min="$item->cantidad - $item->disponibles()" max="4294967295" :value="old('operacion') === 'item_'.$item->id ? old('cantidad_total') : $item->cantidad" required /><p class="text-sm text-gray-500">Mínimo actual: {{ $item->cantidad - $item->disponibles() }}.</p><div><x-primary-button>Guardar cantidad</x-primary-button></div></form>
         </x-record-row>@empty<tbody><tr><td colspan="5">No hay insumos registrados.</td></tr></tbody>@endforelse</table></section>
         {{ $items->links() }}
         @endif

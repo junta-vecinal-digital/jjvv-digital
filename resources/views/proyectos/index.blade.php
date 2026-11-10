@@ -1,9 +1,10 @@
 <x-app-layout>
-    <x-slot name="header"><x-page-heading title="Proyectos" description="Consulta las postulaciones ingresadas en los organismos y su estado.">@if (Auth::user()->hasRole('presidente'))
+    <x-slot name="header"><x-page-heading title="Noticias" description="Consulta las postulaciones ingresadas en los organismos y su estado.">@if (Auth::user()->hasRole('presidente'))
                 <a href="{{ route('proyectos.create') }}" class="ui-button ui-button-primary">Registrar proyecto</a>
             @endif</x-page-heading></x-slot>
 
     <div class="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
+        <x-noticias-tabs />
         <p class="text-sm text-gray-500 dark:text-gray-400">Consulta los proyectos postulados por la junta y su estado.</p>
 
         <x-operation-notice />

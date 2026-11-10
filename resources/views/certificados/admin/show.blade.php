@@ -4,7 +4,7 @@
             <h2 class="text-2xl font-semibold text-gray-900 dark:text-white leading-tight">
                 {{ $certificado->etiquetaTipo() }} {{ $certificado->folio ? '· Folio '.$certificado->folio : '' }}
             </h2>
-            <a href="{{ route('admin.certificados.index') }}" class="text-sm underline text-gray-600 dark:text-gray-400">← Volver al listado</a>
+            <a href="{{ route('admin.certificados.index', ['seccion' => match ($certificado->estado) { 'emitido' => 'emitidos', 'solicitado' => 'pendientes', default => 'historial' }]) }}" class="text-sm underline text-gray-600 dark:text-gray-400">← Volver al listado</a>
         </div>
     </x-slot>
 

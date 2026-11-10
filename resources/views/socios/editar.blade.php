@@ -10,7 +10,7 @@
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="p-4 sm:p-8 ui-panel">
                 <p class="text-sm text-gray-600 dark:text-gray-400">
-                    Cada modificación queda registrada con tu nombre y la fecha. El estado de la inscripción se cambia desde la ficha del socio.
+                    El estado se cambia desde la ficha del socio.
                 </p>
 
                 <x-form-wizard :steps="['Datos del socio', 'Antecedentes']" :fields="[['nombre_completo','rut','email','direccion','telefono'],['residente_desde','carnet','boleta']]">

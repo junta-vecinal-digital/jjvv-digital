@@ -21,6 +21,26 @@ class SolicitudInsumo extends Model
 
     public const ESTADOS = ['pendiente' => 'Pendiente', 'aprobado' => 'Aprobado · unidades reservadas', 'entregado' => 'Entregado', 'devuelto' => 'Devuelto'];
 
+    public function registrarRecepcion(User $autor): void
+    {
+        if ($this->pago_registrado_en || ! $this->requierePago()) return;
+        abort_unless($this->pago_validado_en && $this->fecha_pago, 422);
+        $this->update(['pago_registrado_en' => now(), 'pago_registrado_por' => $autor->id]);
+        if ($this->monto > 0) Ingreso::create([
+            'solicitud_insumo_id' => $this->id, 'concepto' => 'prestamo_insumos', 'monto' => $this->monto,
+            'fecha_pago' => $this->fecha_pago, 'medio_pago' => $this->medio_pago, 'talonario' => $this->talonario,
+            'numero_transaccion' => $this->numero_transaccion, 'comprobante_path' => $this->comprobante_path,
+            'observaciones' => 'Préstamo de insumos #'.$this->id.'. Garantía separada de los ingresos.',
+            'registrado_por' => $autor->id,
+        ]);
+        if ($this->garantia > 0) Garantia::create([
+            'solicitud_insumo_id' => $this->id, 'monto' => $this->garantia, 'estado' => 'recibida',
+            'recibida_en' => $this->pago_validado_en, 'validado_por' => $this->pago_validado_por,
+            'registrada_en' => now(), 'registrada_por' => $autor->id, 'fecha_pago' => $this->fecha_pago,
+            'medio_pago' => $this->medio_pago, 'talonario' => $this->talonario,
+        ]);
+    }
+
     public function lineas(): HasMany
     {
         return $this->hasMany(SolicitudInsumoLinea::class);

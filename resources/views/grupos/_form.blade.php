@@ -60,7 +60,6 @@
                     <x-text-input id="grupo_nombre_{{ $grupo?->id ?? 'nuevo' }}" name="nombre" x-model="nombre" type="text" maxlength="255" required class="mt-1 block w-full" autocomplete="off" />
                     <x-input-error :messages="$errors->get('nombre')" class="mt-2" />
                 </div>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Los horarios de la sede se configuran con día y hora después de guardar el grupo.</p>
             </fieldset>
 
             <fieldset data-paso="1" :inert="paso !== 1" :aria-hidden="paso !== 1" class="w-full min-w-0 shrink-0 space-y-4 p-6">
@@ -76,7 +75,6 @@
                     </select>
                     <x-input-error :messages="$errors->get('origen_representante')" class="mt-2" />
                 </div>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Selecciona una persona para autocompletar o registra a cualquier persona sin crearle una ficha ni cuenta.</p>
                 <div x-show="origen !== 'sin_representante'" class="grid gap-4 sm:grid-cols-2">
                     @foreach (['nombre' => ['Nombre', 'text', 255], 'rut' => ['RUT', 'text', 12], 'correo' => ['Correo', 'email', 255], 'telefono' => ['Teléfono', 'tel', 20], 'direccion' => ['Dirección', 'text', 255]] as $campo => [$etiqueta, $tipo, $maximo])
                         <div>
@@ -87,7 +85,7 @@
                         </div>
                     @endforeach
                 </div>
-                <p x-show="origen === 'sin_representante'" class="text-sm text-amber-700 dark:text-amber-400">Sin representante no podrás agregar horarios ni generar reservas.</p>
+                <p x-show="origen === 'sin_representante'" class="text-sm text-amber-700 dark:text-amber-400">Sin representante no podrás realizar nuevas reservas.</p>
             </fieldset>
 
             <fieldset data-paso="2" :inert="paso !== 2" :aria-hidden="paso !== 2" class="w-full min-w-0 shrink-0 space-y-4 p-6">
@@ -97,7 +95,6 @@
                     <input type="checkbox" x-model="usarContacto" @change="if (usarContacto) copiarContacto()" class="rounded border-gray-300 text-brand-500 focus:ring-brand-500">
                     Usar datos del representante
                 </label>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Desmarca la opción para editar el contacto del grupo. La ficha del socio no cambiará.</p>
                 <div class="grid gap-4 sm:grid-cols-2">
                     @foreach (['nombre' => ['Nombre', 'text', 255], 'correo' => ['Correo', 'email', 255], 'telefono' => ['Teléfono', 'tel', 20], 'direccion' => ['Dirección', 'text', 255]] as $campo => [$etiqueta, $tipo, $maximo])
                         <div>
@@ -111,7 +108,6 @@
             </fieldset>
             <fieldset data-paso="3" :inert="paso !== 3" :aria-hidden="paso !== 3" class="w-full min-w-0 shrink-0 space-y-4 p-6">
                 <legend class="sr-only">Resumen</legend>
-                <p>Revisa los datos antes de aceptar. Puedes volver con Anterior para corregirlos.</p>
                 <x-form-summary />
             </fieldset>
         </div>

@@ -14,8 +14,7 @@
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="p-4 sm:p-8 ui-panel">
                 <p class="text-sm text-gray-600 dark:text-gray-400">
-                    Para personas que se inscriben presencialmente. Requisitos: residir en el sector hace al menos 6 meses,
-                    carnet de identidad y boleta de un servicio básico con la dirección. Marca "Activo" solo si ya firmó el libro de registro.
+                    Verifica carnet, boleta y al menos 6 meses de residencia. Marca «Activo» solo si ya firmó el libro.
                 </p>
 
                 <x-form-wizard :steps="['Datos del socio', 'Antecedentes', 'Ingreso']" :fields="[['nombre_completo','rut','email','direccion','telefono'],['residente_desde','carnet','boleta'],['estado','fecha_ingreso']]">
