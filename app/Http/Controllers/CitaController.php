@@ -28,7 +28,6 @@ class CitaController extends Controller
             'fecha' => $fecha,
             'cupos' => $disponibles->whereDate('inicio', $fecha)->orderBy('inicio')->get(),
             'agenda' => $gestion ? Cita::with('socio')->whereDate('inicio', $fecha)->where('habilitada', true)->orderBy('inicio')->get() : collect(),
-            'porFirmar' => $gestion ? Socio::with('cita')->where('estado', 'por_firmar')->orderBy('nombre_completo')->get() : collect(),
             'historial' => DB::table('historial_citas')->leftJoin('socios', 'socios.id', '=', 'historial_citas.socio_id')
                 ->select('historial_citas.*', 'socios.nombre_completo')
                 ->when($gestion, fn ($q) => $q->whereDate('inicio', $fecha), fn ($q) => $q->where('socio_id', $socio?->id ?? 0))
@@ -68,14 +67,9 @@ class CitaController extends Controller
 
     public function reservar(Request $request)
     {
-        $gestion = $request->routeIs('agenda.*');
-        $datos = $request->validate([
-            'cita_id' => ['required', 'integer', 'exists:citas,id'],
-            'socio_id' => $gestion ? ['required', 'integer', 'exists:socios,id'] : ['exclude'],
-        ]);
-
-        Cita::serializar(function () use ($datos, $gestion, $request) {
-            $socio = $gestion ? Socio::findOrFail($datos['socio_id']) : Socio::where('user_id', $request->user()->id)->first();
+        $datos = $request->validate(['cita_id' => ['required', 'integer', 'exists:citas,id']]);
+        Cita::serializar(function () use ($datos, $request) {
+            $socio = Socio::where('user_id', $request->user()->id)->first();
             abort_unless($socio && $socio->estado === 'por_firmar', 403, 'La inscripción debe estar aprobada y pendiente de firma.');
             $cita = Cita::findOrFail($datos['cita_id']);
             if (! $cita->habilitada || $cita->inicio->lte(now()) || $cita->socio_id !== null) {

@@ -221,7 +221,6 @@ Route::middleware(['auth', 'role:presidente,secretario'])->group(function () {
     // Horarios públicos de atención
     Route::get('/agenda-firma', [CitaController::class, 'index'])->name('agenda.index');
     Route::post('/agenda-firma/cupos', [CitaController::class, 'publicar'])->name('agenda.publicar');
-    Route::post('/agenda-firma/reservar', [CitaController::class, 'reservar'])->name('agenda.reservar');
     Route::post('/agenda-firma/{cita}/cancelar', [CitaController::class, 'cancelar'])->whereNumber('cita')->name('agenda.cancelar');
     Route::post('/agenda-firma/{cita}/inasistencia', [CitaController::class, 'inasistencia'])->whereNumber('cita')->name('agenda.inasistencia');
     Route::post('/agenda-firma/{cita}/retirar', [CitaController::class, 'retirar'])->whereNumber('cita')->name('agenda.retirar');
@@ -272,6 +271,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/parametros', [ParametroController::class, 'index'])->name('parametros.index');
     Route::put('/parametros', [ParametroController::class, 'update'])->name('parametros.update');
     Route::post('/parametros/actividades', [ParametroController::class, 'crearActividad'])->name('parametros.actividades.store');
+    Route::put('/parametros/insumos/{tipoInsumo}', [ParametroController::class, 'actualizarInsumo'])->name('parametros.insumos.update');
     Route::post('/parametros/insumos', [ParametroController::class, 'crearInsumo'])->name('parametros.insumos.store');
     Route::put('/parametros/actividades/{tipoActividad}', [ParametroController::class, 'actualizarActividad'])->whereNumber('tipoActividad')->name('parametros.actividades.update');
 });

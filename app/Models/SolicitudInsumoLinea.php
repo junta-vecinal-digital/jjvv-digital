@@ -9,7 +9,7 @@ class SolicitudInsumoLinea extends Model
 {
     public $timestamps = false;
     protected $guarded = ['id'];
-    protected $casts = ['cantidad' => 'integer'];
+    protected $casts = ['cantidad' => 'integer', 'precio_unitario' => 'integer'];
 
     public function solicitud(): BelongsTo
     {

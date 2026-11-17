@@ -10,7 +10,7 @@
 - Roles y permisos: Administrador, Presidente, Secretario, Tesorero y Vecino. La condición de socio se deduce de la ficha activa.
 - Parámetros configurables administrados exclusivamente por el administrador: horario de sede, bloques, vigencia y descarga de certificados, plazos. El certificado de residencia tiene un monto fijo de $1.000, no configurable.
 - Registro de vecinos y solicitud de inscripción, con validación de antecedentes, rechazo con motivo y reapertura para corregir.
-- Agenda de firma: presidente o secretario publica cupos por fecha, de 15 minutos por defecto; vecino aprobado o ventanilla reserva, cambia o cancela. Agenda diaria con inasistencias e historial. Conservar horarios públicos de atención y firma sin cita; confirmar la firma desde gestión de socios cierra la cita pendiente. Validación manual pendiente.
+- Agenda de firma: presidente o secretario publica cupos por fecha, de 15 minutos por defecto; vecino aprobado reserva, cambia o cancela su propia cita, sin agendamiento en ventanilla. Agenda diaria con inasistencias e historial. Conservar horarios públicos de atención y firma sin cita; confirmar la firma desde gestión de socios cierra la cita pendiente. Validación manual pendiente.
 - Gestión de socios: registro en ventanilla, búsqueda, edición, baja, reactivación y creación de cuenta vinculada. Baja de dirigentes reservada al administrador.
 - Certificados de residencia: solicitud en línea o ventanilla, monto fijo de $1.000 y comprobante, revisión, emisión con folio y PDF, descarga con plazo, retiro, rechazo, anulación y validación pública.
 - Certificado de socio gratuito: emisión autónoma para socios activos y emisión en ventanilla solo para impresión.
@@ -43,7 +43,7 @@
 - Proyectos postulados, adjudicados o rechazados, gestionados por el presidente y consultables por todo usuario con sesión iniciada.
 - Catálogo de insumos administrado por el administrador y existencias gestionadas por presidente o secretario.
 - Solicitudes de varios insumos en línea o ventanilla, aprobación con reserva de existencias, responsable automático, entrega, devolución completa, daños y avisos de atraso.
-- Aporte y garantía globales por préstamo, con registro financiero, devolución o retención y conservación del historial.
+- Tarifas unitarias y tramos por volumen configurados por administrador, visibles antes de solicitar; garantía del 30 % y cobro único por préstamo. Aprobación habilita pago y entrega explícita, con devolución máxima a 7 días corridos desde entrega. Conservación de condiciones históricas y validación manual pendiente.
 - Reportes con Resumen financiero, Garantías, Uso de recursos y Socios según permisos; saldos inicial/final, período y agrupación compartidos, exportación PDF de cada reporte y padrón activo también en Excel.
 
 ## Sprint 4: TESTING & BUFFER

@@ -39,35 +39,25 @@
 
         @if($gestion || ($socio?->estado === 'por_firmar' && (! $actual || $actual->inicio->isFuture())))
             <section class="ui-panel p-6 space-y-4">
-                <h2 class="text-xl font-semibold">{{ $gestion ? 'Consultar día y agendar en ventanilla' : ($actual ? 'Elegir una nueva hora' : 'Elegir día y hora') }}</h2>
+                <h2 class="text-xl font-semibold">{{ $gestion ? 'Consultar día' : ($actual ? 'Elegir una nueva hora' : 'Elegir día y hora') }}</h2>
                 <form method="GET" action="{{ route($gestion ? 'agenda.index' : 'citas.index') }}" class="flex flex-wrap items-end gap-3">
                     @if($gestion)
                         <div><x-input-label for="consultar_fecha" value="Día de atención" /><input class="ui-input" id="consultar_fecha" type="date" name="fecha" value="{{ $fecha }}" required></div>
-                        @if(request('socio_id'))<input type="hidden" name="socio_id" value="{{ request('socio_id') }}">@endif
                     @else
                         <div><x-input-label for="consultar_fecha" value="Días con horas disponibles" /><select class="ui-input" id="consultar_fecha" name="fecha" required>@forelse($dias as $dia)<option value="{{ $dia }}" @selected($fecha === $dia)>{{ \Carbon\Carbon::parse($dia)->translatedFormat('l d/m/Y') }}</option>@empty<option value="">No hay horas publicadas</option>@endforelse</select></div>
                     @endif
                     <x-secondary-button type="submit">Ver horarios</x-secondary-button>
                     @if($gestion)<a class="ui-link" href="{{ route('agenda.index') }}">Hoy</a>@endif
                 </form>
-                @if($cupos->isNotEmpty())
-                    <form method="POST" action="{{ route($gestion ? 'agenda.reservar' : 'citas.reservar') }}" class="space-y-4">
+                @if(! $gestion && $cupos->isNotEmpty())
+                    <form method="POST" action="{{ route('citas.reservar') }}" class="space-y-4">
                         @csrf
-                        @if($gestion)
-                            <div><x-input-label for="socio_id" value="Persona con inscripción aprobada" />
-                                <select class="ui-input w-full" id="socio_id" name="socio_id" required>
-                                    <option value="">Selecciona una persona</option>
-                                    @foreach($porFirmar as $persona)<option value="{{ $persona->id }}" @selected(old('socio_id', request('socio_id')) == $persona->id)>{{ $persona->nombre_completo }} · {{ $persona->rut }}{{ $persona->cita ? ' · Cita: '.$persona->cita->inicio->format('d/m H:i') : '' }}</option>@endforeach
-                                </select>
-                            </div>
-                            <p class="text-sm">Si tiene una cita futura, se cambiará por el horario seleccionado. Para una cita pasada, registra primero la firma, inasistencia o cancelación.</p>
-                        @endif
                         <fieldset><legend class="font-medium mb-3">Horas disponibles del {{ \Carbon\Carbon::parse($fecha)->format('d/m/Y') }}</legend>
                             <div class="flex flex-wrap gap-3">@foreach($cupos as $cupo)<label class="ui-button ui-button-secondary gap-2 cursor-pointer"><input type="radio" name="cita_id" value="{{ $cupo->id }}" required @checked(old('cita_id') == $cupo->id)><span>{{ $cupo->inicio->format('H:i') }}–{{ $cupo->fin->format('H:i') }}</span></label>@endforeach</div>
                         </fieldset>
                         <x-primary-button>{{ ! $gestion && $actual ? 'Confirmar cambio de hora' : 'Confirmar cita' }}</x-primary-button>
                     </form>
-                @else
+                @elseif(! $gestion)
                     <p>No hay horas disponibles para este día.{{ $gestion ? ' Publica nuevos cupos o consulta otra fecha.' : ' Elige otro día o contacta a la directiva: directiva@contactojjvv.cl.' }}</p>
                 @endif
             </section>
@@ -94,7 +84,6 @@
                                     <input type="hidden" name="socio_id" value="{{ $cita->socio_id }}">
                                     <x-input-label :for="'motivo_'.$cita->id" value="Motivo visible para el vecino" />
                                     <input class="ui-input w-full" id="motivo_{{ $cita->id }}" name="motivo" maxlength="500" required>
-                                    <p class="text-sm">Informa también a la persona por los medios habituales. Esta acción no envía correos ni mensajes.</p>
                                     <x-danger-button>Confirmar cancelación</x-danger-button>
                                 </form>
                             </details>

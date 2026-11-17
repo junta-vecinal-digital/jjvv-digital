@@ -83,6 +83,24 @@ class ParametroController extends Controller
         return redirect()->route('parametros.index', ['tab' => $request->input('tab', 'general')])->with('status', 'insumo-agregado');
     }
 
+    public function actualizarInsumo(Request $request, TipoInsumo $tipoInsumo)
+    {
+        $datos = $request->validate([
+            'precio_unitario' => ['required', 'integer', 'min:0', 'max:4294967295'],
+            'tramos' => ['sometimes', 'array', 'max:20'],
+            'tramos.*.desde' => ['required', 'integer', 'min:2', 'max:4294967295', 'distinct'],
+            'tramos.*.precio' => ['required', 'integer', 'min:0', 'max:4294967295'],
+        ]);
+        $datos['tramos'] = collect($datos['tramos'] ?? [])->sortBy('desde')->map(fn ($t) => ['desde' => (int) $t['desde'], 'precio' => (int) $t['precio']])->values()->all();
+        $anterior = (int) $datos['precio_unitario'];
+        foreach ($datos['tramos'] as $tramo) {
+            if ($tramo['precio'] > $anterior) throw \Illuminate\Validation\ValidationException::withMessages(['tramos' => 'El precio por volumen no puede superar el del tramo anterior.']);
+            $anterior = $tramo['precio'];
+        }
+        $tipoInsumo->update($datos);
+        return redirect()->route('parametros.index', ['tab' => 'insumos'])->with('status', 'Tarifas guardadas.');
+    }
+
     public function actualizarActividad(Request $request, TipoActividad $tipoActividad)
     {
         return DB::transaction(function () use ($request, $tipoActividad) {

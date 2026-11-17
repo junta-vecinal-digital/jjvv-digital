@@ -15,7 +15,7 @@ class SolicitudInsumo extends Model
     protected $guarded = ['id'];
     protected $casts = [
         'fecha_comprometida' => 'date', 'fecha_entrega' => 'date', 'fecha_devolucion' => 'date', 'aprobado_en' => 'datetime',
-        'monto' => 'integer', 'garantia' => 'integer',
+        'monto' => 'integer', 'garantia' => 'integer', 'tarifa_fija' => 'boolean',
         'pago_registrado_en' => 'datetime', 'pago_validado_en' => 'datetime', 'fecha_pago' => 'date',
     ];
 

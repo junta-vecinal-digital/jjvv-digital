@@ -51,6 +51,7 @@ class SolicitudInsumoController extends Controller
             'fecha_comprometida' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'lineas' => ['required', 'array', 'min:1', 'max:100'],
             'lineas.*.item_inventario_id' => ['required', 'integer', 'distinct', Rule::exists('items_inventario', 'id')->whereNotNull('tipo_insumo_id')],
+            'lineas.*.precio_unitario' => ['required', 'integer', 'min:0', 'max:4294967295'],
             'lineas.*.cantidad' => ['required', 'integer', 'min:1', 'max:4294967295'],
         ]);
 
@@ -71,7 +72,25 @@ class SolicitudInsumoController extends Controller
             if (($grupoId && ! $grupos->contains('id', $grupoId)) || (str_starts_with($persona['clave'] ?? '', 'grupo:') && ! $grupoId)) {
                 throw ValidationException::withMessages(['grupo_id' => 'Selecciona la agrupación que representa el solicitante.']);
             }
+            $items = ItemInventario::with('tipoInsumo')->whereIn('id', array_column($datos['lineas'], 'item_inventario_id'))->get()->keyBy('id');
+            $cantidades = [];
+            foreach ($datos['lineas'] as $linea) {
+                $tipo = $items[$linea['item_inventario_id']]->tipoInsumo;
+                if ($tipo->precio_unitario === null) throw ValidationException::withMessages(['lineas' => 'El administrador debe configurar la tarifa de '.$tipo->nombre.'.']);
+                $cantidades[$tipo->id] = ($cantidades[$tipo->id] ?? 0) + $linea['cantidad'];
+            }
+            $monto = 0;
+            $precios = [];
+            foreach ($datos['lineas'] as $linea) {
+                $tipo = $items[$linea['item_inventario_id']]->tipoInsumo;
+                $precio = $tipo->precioPara($cantidades[$tipo->id]);
+                if ((int) $linea['precio_unitario'] !== $precio) throw ValidationException::withMessages(['lineas' => 'Las tarifas cambiaron. Revisa los precios actualizados antes de enviar nuevamente.']);
+                $precios[$linea['item_inventario_id']] = $precio;
+                $monto += $precio * $linea['cantidad'];
+            }
+            if ($monto > 4294967295) throw ValidationException::withMessages(['lineas' => 'El total del arriendo supera el máximo permitido.']);
             $solicitud = SolicitudInsumo::create([
+                'tarifa_fija' => true, 'monto' => $monto, 'garantia' => (int) round($monto * 0.30),
                 'estado' => 'pendiente', 'solicitante_id' => $persona['usuario_id'], 'socio_id' => $persona['socio_id'],
                 'solicitante_nombre' => $persona['nombre'], 'grupo_id' => $grupoId,
                 'solicitante_rut' => $rut,
@@ -86,25 +105,10 @@ class SolicitudInsumoController extends Controller
             foreach ($datos['lineas'] as $linea) {
                 $item = ItemInventario::findOrFail($linea['item_inventario_id']);
                 $solicitud->lineas()->create([
-                    'item_inventario_id' => $item->id, 'nombre_insumo' => $item->nombre, 'cantidad' => $linea['cantidad'],
+                    'item_inventario_id' => $item->id, 'nombre_insumo' => $item->nombre, 'cantidad' => $linea['cantidad'], 'precio_unitario' => $precios[$item->id],
                 ]);
             }
-            if ($solicitud->canal === 'ventanilla') {
-                $request->validate([
-                    'monto' => ['required', 'integer', 'min:0', 'max:4294967295'],
-                    'garantia' => ['required', 'integer', 'min:0', 'max:4294967295'],
-                ]);
-                $this->aprobar($request, $solicitud);
-                if ($request->boolean('entregar_ahora') && ! $solicitud->requierePago()) {
-                    $request->merge([
-                        'fecha_entrega' => today()->toDateString(),
-                        'condiciones' => $solicitud->lineas->mapWithKeys(fn ($linea) => [$linea->id => $request->input('estados_salida.'.$linea->item_inventario_id, 'bueno')])->all(),
-                    ]);
-                    $this->entregar($request, $solicitud);
-                }
-                return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', $solicitud->estado === 'entregado' ? 'Préstamo entregado.' : 'Préstamo aprobado.');
-            }
-            return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', 'Solicitud enviada. La directiva se contactará contigo.');
+            return redirect()->route('insumos.index')->withInput(['operacion' => 'insumo_'.$solicitud->id])->with('status', 'Solicitud registrada. Pendiente de aprobación.');
         });
     }
 
@@ -120,12 +124,12 @@ class SolicitudInsumoController extends Controller
 
     public function aprobar(Request $request, SolicitudInsumo $solicitud)
     {
-        $datos = $request->validate([
-            'monto' => ['required', 'integer', 'min:0', 'max:4294967295'],
-            'garantia' => ['required', 'integer', 'min:0', 'max:4294967295'],
-        ]);
-        return DB::transaction(function () use ($request, $solicitud, $datos) {
+        return DB::transaction(function () use ($request, $solicitud) {
             $this->bloquear($solicitud, 'pendiente');
+            $datos = $solicitud->tarifa_fija ? [] : $request->validate([
+                'monto' => ['required', 'integer', 'min:0', 'max:4294967295'],
+                'garantia' => ['required', 'integer', 'min:0', 'max:4294967295'],
+            ]);
             if ($solicitud->fecha_comprometida->lt(today())) {
                 throw ValidationException::withMessages(['operacion' => 'La fecha comprometida ya pasó. Registra una nueva solicitud con una fecha vigente.']);
             }
@@ -171,9 +175,17 @@ class SolicitudInsumoController extends Controller
                 throw ValidationException::withMessages(['operacion' => 'Primero debes validar el pago del aporte y la garantía.']);
             }
             $datos = $request->validate([
-                'fecha_entrega' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$solicitud->created_at->toDateString(), 'before_or_equal:today', 'before_or_equal:'.$solicitud->fecha_comprometida->toDateString()],
+                'fecha_entrega' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$solicitud->created_at->toDateString(), 'before_or_equal:today'],
+                'fecha_comprometida' => $solicitud->tarifa_fija ? ['required', 'date_format:Y-m-d', 'after_or_equal:fecha_entrega'] : ['exclude'],
                 'condiciones' => ['required', 'array', 'size:'.$solicitud->lineas->count()],
             ]);
+            if ($solicitud->tarifa_fija && \Carbon\Carbon::parse($datos['fecha_comprometida'])->gt(\Carbon\Carbon::parse($datos['fecha_entrega'])->addDays(7))) {
+                throw ValidationException::withMessages(['fecha_comprometida' => 'La devolución debe ser como máximo 7 días corridos después de la entrega.']);
+            }
+            if (! $solicitud->tarifa_fija && $solicitud->fecha_comprometida->lt(\Carbon\Carbon::parse($datos['fecha_entrega']))) {
+                throw ValidationException::withMessages(['fecha_entrega' => 'La entrega no puede ser posterior a la devolución comprometida.']);
+            }
+            if ($solicitud->tarifa_fija) $solicitud->fecha_comprometida = $datos['fecha_comprometida'];
             foreach ($solicitud->lineas as $linea) {
                 $request->validate(['condiciones.'.$linea->id => ['required', Rule::in(array_keys(Prestamo::CONDICIONES))]]);
                 $item = ItemInventario::conExistencias()->findOrFail($linea->item_inventario_id);
@@ -260,10 +272,6 @@ class SolicitudInsumoController extends Controller
             }
             $solicitud->update(['pago_validado_en' => now(), 'pago_validado_por' => $request->user()->id]);
             $solicitud->registrarRecepcion($request->user());
-            if ($solicitud->canal === 'ventanilla' && $request->boolean('entregar_ahora')) {
-                $this->entregar($request, $solicitud);
-                return back()->withInput($request->only('operacion'))->with('status', 'Pago y entrega registrados.');
-            }
             return back()->withInput($request->only('operacion'))->with('status', 'Pago verificado.');
         });
     }

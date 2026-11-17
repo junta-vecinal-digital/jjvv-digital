@@ -13,7 +13,7 @@
 @foreach($horas as $hora)<tr>
 <th scope="row">{{ $hora }}</th>
 @foreach($diasVisibles as $dia)@php($celda = $celdas[$dia->toDateString()][$hora] ?? null)<td class="{{ $celda ? ($celda['tipo'] === 'fijo' ? 'ui-calendar-fixed' : 'bg-brand-50') : '' }}">
-@if($esDirigente && $celda)@foreach($celda['detalles'] as $evento)<button type="button" class="ui-calendar-event" @click="detalle = @js($evento)">{{ $evento['titulo'] }}<span class="ui-sub">{{ $evento['estado'] }}</span>
+@if($esDirigente && $celda)@foreach($celda['detalles'] as $evento)<button type="button" class="ui-calendar-event" @click.stop="abrir(@js($evento), $el)" aria-haspopup="dialog">{{ $evento['titulo'] }}<span class="ui-sub">{{ $evento['estado'] }}</span>
 </button>
 @endforeach @else
 <span class="text-xs text-gray-500">{{ $celda ? 'Ocupado' : 'Libre' }}</span>

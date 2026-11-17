@@ -19,15 +19,15 @@
         <div><dt>Devolución comprometida</dt><dd>{{ $solicitud->fecha_comprometida->format('d/m/Y') }}</dd></div>
         @if ($solicitud->responsable_nombre)<div><dt>Dirigente responsable</dt><dd>{{ $solicitud->responsable_nombre }}@if ($solicitud->responsable_cargo) · {{ \App\Models\User::ROLES[$solicitud->responsable_cargo] ?? $solicitud->responsable_cargo }}@endif</dd></div>@endif
         @if ($solicitud->monto !== null)
-            <div><dt>Aporte del préstamo</dt><dd>${{ number_format($solicitud->monto, 0, ',', '.') }}</dd></div>
-            <div><dt>Garantía acordada</dt><dd>${{ number_format($solicitud->garantia, 0, ',', '.') }}</dd></div>
+            <div><dt>Arriendo del préstamo</dt><dd>${{ number_format($solicitud->monto, 0, ',', '.') }}</dd></div>
+            <div><dt>Garantía del préstamo</dt><dd>${{ number_format($solicitud->garantia, 0, ',', '.') }}</dd></div>
         @endif
         @if ($solicitud->fecha_entrega)<div><dt>Entrega</dt><dd>{{ $solicitud->fecha_entrega->format('d/m/Y') }}</dd></div>@endif
         @if ($solicitud->fecha_devolucion)<div><dt>Devolución completa</dt><dd>{{ $solicitud->fecha_devolucion->format('d/m/Y') }}</dd></div>@endif
     </dl>
     <div class="overflow-x-auto"><table class="ui-table"><thead><tr><th>Insumo</th><th>Unidades</th><th>Salida</th><th>Regreso</th><th>Dañadas</th></tr></thead><tbody>
         @foreach ($solicitud->lineas as $linea)
-            <tr><td>{{ $linea->nombre_insumo }}</td><td>{{ $linea->cantidad }}</td><td>{{ \App\Models\Prestamo::CONDICIONES[$linea->prestamo?->estado_salida] ?? 'Por entregar' }}</td><td>{{ \App\Models\Prestamo::CONDICIONES[$linea->prestamo?->estado_regreso] ?? 'Por devolver' }}</td><td>{{ $linea->prestamo?->cantidad_danada ?? 0 }}</td></tr>
+            <tr><td>{{ $linea->nombre_insumo }}@if($linea->precio_unitario !== null)<span class="block text-sm">${{ number_format($linea->precio_unitario, 0, ',', '.') }} por unidad · subtotal ${{ number_format($linea->precio_unitario * $linea->cantidad, 0, ',', '.') }}</span>@endif</td><td>{{ $linea->cantidad }}</td><td>{{ \App\Models\Prestamo::CONDICIONES[$linea->prestamo?->estado_salida] ?? 'Por entregar' }}</td><td>{{ \App\Models\Prestamo::CONDICIONES[$linea->prestamo?->estado_regreso] ?? 'Por devolver' }}</td><td>{{ $linea->prestamo?->cantidad_danada ?? 0 }}</td></tr>
         @endforeach
     </tbody></table></div>
 </section>
@@ -39,12 +39,14 @@
             <form method="POST" action="{{ route('insumos.aprobar', $solicitud) }}" class="space-y-4">
                 @csrf
         <input type="hidden" name="operacion" value="{{ $operacion }}">
+                @unless($solicitud->tarifa_fija)
                 <div class="ui-form-grid">
                     <div class="grid gap-4 sm:grid-cols-2 mt-4">
                         <div><x-input-label for="monto_{{ $solicitud->id }}" value="Aporte del préstamo (CLP)" /><x-text-input id="monto_{{ $solicitud->id }}" name="monto" type="number" min="0" max="4294967295" step="1" :value="$valor('monto', 0)" required class="w-full" /></div>
                         <div><x-input-label for="garantia_{{ $solicitud->id }}" value="Garantía total acordada (CLP)" /><x-text-input id="garantia_{{ $solicitud->id }}" name="garantia" type="number" min="0" max="4294967295" step="1" :value="$valor('garantia', 0)" required class="w-full" /></div>
                     </div>
                 </div>
+                @endunless
                 <div class="ui-form-actions"><span></span><x-primary-button>Aprobar y reservar todas las unidades</x-primary-button></div>
             </form>
         
@@ -59,7 +61,10 @@
                 @csrf
         <input type="hidden" name="operacion" value="{{ $operacion }}">
                 <div class="ui-form-grid">
-                    <x-input-label for="fecha_entrega_{{ $solicitud->id }}" value="Fecha de entrega" /><x-date-input id="fecha_entrega_{{ $solicitud->id }}" name="fecha_entrega" :value="$valor('fecha_entrega', now()->toDateString())" :min="$solicitud->created_at->toDateString()" :max="min(now()->toDateString(), $solicitud->fecha_comprometida->toDateString())" required />
+                    <x-input-label for="fecha_entrega_{{ $solicitud->id }}" value="Fecha de entrega" /><x-date-input id="fecha_entrega_{{ $solicitud->id }}" name="fecha_entrega" :value="$valor('fecha_entrega', now()->toDateString())" :min="$solicitud->created_at->toDateString()" :max="now()->toDateString()" required />
+                    @if($solicitud->tarifa_fija)
+                        <div class="mt-4"><x-input-label :for="'devolucion_comprometida_'.$solicitud->id" value="Devolución comprometida (máximo 7 días corridos desde entrega)" /><x-date-input :id="'devolucion_comprometida_'.$solicitud->id" name="fecha_comprometida" :value="$valor('fecha_comprometida', $solicitud->fecha_comprometida->toDateString())" required /></div>
+                    @endif
                     @foreach ($solicitud->lineas as $linea)
                         <div class="mt-4"><x-input-label :for="'condicion_'.$linea->id" :value="$linea->nombre_insumo.' · '.$linea->cantidad.' unidades: estado de salida'" /><select id="condicion_{{ $linea->id }}" name="condiciones[{{ $linea->id }}]" class="ui-input w-full" required>@foreach (\App\Models\Prestamo::CONDICIONES as $clave => $etiqueta)<option value="{{ $clave }}" @selected($valor('condiciones.'.$linea->id, 'bueno') === $clave)>{{ $etiqueta }}</option>@endforeach</select></div>
                     @endforeach

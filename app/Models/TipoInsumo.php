@@ -12,7 +12,18 @@ class TipoInsumo extends Model
 
     protected $table = 'tipos_insumo';
 
-    protected $fillable = ['nombre', 'categoria'];
+    protected $fillable = ['nombre', 'categoria', 'precio_unitario', 'tramos'];
+
+    protected $casts = ['precio_unitario' => 'integer', 'tramos' => 'array'];
+
+    public function precioPara(int $cantidad): int
+    {
+        $precio = $this->precio_unitario;
+        foreach ($this->tramos ?? [] as $tramo) {
+            if ($cantidad >= $tramo['desde']) $precio = $tramo['precio'];
+        }
+        return $precio;
+    }
 
     public const CATEGORIAS = [
         'mobiliario' => 'Mobiliario y eventos', 'equipamiento' => 'Equipamiento',
