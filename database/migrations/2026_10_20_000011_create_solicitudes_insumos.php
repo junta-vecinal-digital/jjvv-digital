@@ -44,7 +44,10 @@ return new class extends Migration
             $table->string('nombre_insumo');
             $table->unsignedInteger('cantidad');
             $table->foreignId('prestamo_id')->nullable()->unique()->constrained('prestamos');
-            $table->unique(['solicitud_insumo_id', 'item_inventario_id']);
+            $table->unique(
+                ['solicitud_insumo_id', 'item_inventario_id'],
+                'sol_insumo_item_unique'
+            );
         });
     }
 

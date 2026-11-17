@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Socio;
+use App\Models\Cita;
 use App\Models\User;
 use App\Rules\RutChileno;
 use Illuminate\Http\Request;
@@ -141,6 +142,11 @@ class SocioController extends Controller
     /** Cambia el estado de la ficha respetando el ciclo de vida (Socio::TRANSICIONES). */
     public function update(Request $request, Socio $socio)
     {
+        return Cita::serializar(fn () => $this->cambiarEstado($request, $socio->refresh()));
+    }
+
+    private function cambiarEstado(Request $request, Socio $socio)
+    {
         abort_if($socio->user_id === $request->user()->id, 403, 'Otro presidente o secretario debe resolver tu ficha.');
 
         $destino = $request->validate([
@@ -181,6 +187,12 @@ class SocioController extends Controller
             }
         }
 
+        if ($socio->estado === 'por_firmar' && in_array($destino, ['activo', 'rechazado'])) {
+            $cita = $socio->cita;
+            $cita?->cerrar($destino === 'activo' ? 'firmada' : 'cancelada',
+                $destino === 'activo' ? 'Firma presencial confirmada.' : $datos['observaciones']);
+            if ($destino === 'rechazado') $cita?->update(['habilitada' => false]);
+        }
         $socio->update($cambios + ['revisado_por' => $request->user()->id]);
 
         return ($request->filled('operacion') ? back()->withInput($request->only('operacion')) : redirect()->route('socios.show', $socio))->with('status', 'socio-'.$destino);

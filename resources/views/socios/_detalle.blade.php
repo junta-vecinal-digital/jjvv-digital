@@ -59,8 +59,9 @@
                 <div class="p-6 ui-panel">
                     <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Firma del libro de socios</h3>
                     <p class="text-sm text-gray-600 dark:text-gray-400">
-                        Firma presencial pendiente.
+                        {{ $socio->cita ? 'Cita reservada: '.$socio->cita->inicio->format('d/m/Y H:i') : 'Firma presencial pendiente, sin cita reservada.' }}
                     </p>
+                    <a class="ui-link" href="{{ route('agenda.index', ['socio_id' => $socio->id, 'fecha' => $socio->cita?->inicio->toDateString()]) }}">Gestionar cita de firma</a>
                 </div>
             @endif
 

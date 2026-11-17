@@ -34,7 +34,7 @@
             @endif
             @if (session('status') === 'socio-por_firmar')
                 <div role="status" class="rounded-lg bg-brand-50 p-4 text-sm text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                    El vecino debe acudir en horario de atención para firmar el libro. Confirma la firma para activar su ficha.
+                    El vecino puede reservar una cita de firma o acudir durante la atención general, sujeto a disponibilidad. Confirma la firma presencial para activar su ficha.
                 </div>
             @endif
             

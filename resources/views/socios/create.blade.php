@@ -13,6 +13,11 @@
             <x-ficha-tabs />
 
             @if($socio?->estado === 'por_firmar')
+                <section class="ui-panel p-6 space-y-3">
+                    <h2 class="text-lg font-semibold">Firma del libro de socios</h2>
+                    <p>{{ $socio->cita ? 'Tu cita: '.$socio->cita->inicio->format('d/m/Y H:i') : 'Elige una hora disponible para firmar en la sede.' }}</p>
+                    <a href="{{ route('citas.index') }}" class="ui-button ui-button-primary">{{ $socio->cita ? 'Ver o cambiar mi cita' : 'Agendar firma' }}</a>
+                </section>
                 <x-public-hours :horarios="$horariosAtencion" />
             @endif
 
@@ -46,7 +51,7 @@
                                 @endif
                                 @break
                             @case('por_firmar')
-                                Documentación aprobada. Acude a firmar el libro en horario de atención.
+                                Documentación aprobada. Puedes reservar una cita de firma o acudir durante la atención general, sujeto a disponibilidad.
                                 @break
                             @case('activo')
                                 Eres socio de la junta de vecinos desde el {{ $socio->fecha_ingreso?->format('d/m/Y') }}.

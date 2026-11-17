@@ -5,6 +5,7 @@ use App\Http\Controllers\CertificadoAdminController;
 use App\Http\Controllers\CertificadoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SocioController;
+use App\Http\Controllers\CitaController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VerificacionController;
 use Illuminate\Support\Facades\Route;
@@ -88,6 +89,9 @@ Route::middleware('auth')->get('/informaciones/noticias', [NoticiaController::cl
 Route::middleware(['auth', 'role:vecino,presidente,secretario,tesorero'])->group(function () {
 
     // Solicitud de inscripción como socio
+    Route::get('/mis-citas', [CitaController::class, 'index'])->name('citas.index');
+    Route::post('/mis-citas', [CitaController::class, 'reservar'])->name('citas.reservar');
+    Route::post('/mis-citas/{cita}/cancelar', [CitaController::class, 'cancelar'])->whereNumber('cita')->name('citas.cancelar');
     Route::get('/socios/solicitud', [SocioController::class, 'create'])->name('socios.create');
     Route::post('/socios/solicitud', [SocioController::class, 'store'])->name('socios.store');
     Route::put('/socios/solicitud', [SocioController::class, 'reenviar'])->name('socios.reenviar');
@@ -215,6 +219,12 @@ Route::middleware(['auth', 'role:presidente,secretario'])->group(function () {
     });
 
     // Horarios públicos de atención
+    Route::get('/agenda-firma', [CitaController::class, 'index'])->name('agenda.index');
+    Route::post('/agenda-firma/cupos', [CitaController::class, 'publicar'])->name('agenda.publicar');
+    Route::post('/agenda-firma/reservar', [CitaController::class, 'reservar'])->name('agenda.reservar');
+    Route::post('/agenda-firma/{cita}/cancelar', [CitaController::class, 'cancelar'])->whereNumber('cita')->name('agenda.cancelar');
+    Route::post('/agenda-firma/{cita}/inasistencia', [CitaController::class, 'inasistencia'])->whereNumber('cita')->name('agenda.inasistencia');
+    Route::post('/agenda-firma/{cita}/retirar', [CitaController::class, 'retirar'])->whereNumber('cita')->name('agenda.retirar');
     Route::get('/atencion', [HorarioAtencionController::class, 'index'])->name('atencion.index');
     Route::post('/atencion', [HorarioAtencionController::class, 'store'])->name('atencion.store');
     Route::put('/atencion/{horario}', [HorarioAtencionController::class, 'update'])->whereNumber('horario')->name('atencion.update');

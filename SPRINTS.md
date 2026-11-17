@@ -10,7 +10,7 @@
 - Roles y permisos: Administrador, Presidente, Secretario, Tesorero y Vecino. La condición de socio se deduce de la ficha activa.
 - Parámetros configurables administrados exclusivamente por el administrador: horario de sede, bloques, vigencia y descarga de certificados, plazos. El certificado de residencia tiene un monto fijo de $1.000, no configurable.
 - Registro de vecinos y solicitud de inscripción, con validación de antecedentes, rechazo con motivo y reapertura para corregir.
-- Firma presencial sin citas: mostrar horarios públicos de atención o directiva@contactojjvv.cl y confirmar la firma desde la gestión de socios.
+- Agenda de firma: presidente o secretario publica cupos por fecha, de 15 minutos por defecto; vecino aprobado o ventanilla reserva, cambia o cancela. Agenda diaria con inasistencias e historial. Conservar horarios públicos de atención y firma sin cita; confirmar la firma desde gestión de socios cierra la cita pendiente. Validación manual pendiente.
 - Gestión de socios: registro en ventanilla, búsqueda, edición, baja, reactivación y creación de cuenta vinculada. Baja de dirigentes reservada al administrador.
 - Certificados de residencia: solicitud en línea o ventanilla, monto fijo de $1.000 y comprobante, revisión, emisión con folio y PDF, descarga con plazo, retiro, rechazo, anulación y validación pública.
 - Certificado de socio gratuito: emisión autónoma para socios activos y emisión en ventanilla solo para impresión.

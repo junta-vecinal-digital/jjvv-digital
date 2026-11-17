@@ -30,10 +30,10 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 - **RFU-04** El vecino puede corregir y reenviar una solicitud reabierta.
 - **RFU-05** El presidente o secretario puede revisar, aprobar o rechazar solicitudes con motivo.
 - **RFU-06** El presidente o secretario puede reabrir solicitudes rechazadas.
-- **RFU-07** [Eliminado; no se gestionan citas para firma del libro.]
-- **RFU-08** El vecino aprobado consulta los horarios de atención y acude a firmar el libro, sin agendar cita. Si no hay horarios, se le indica contactar a directiva@contactojjvv.cl.
-- **RFU-09** [Eliminado; no existen citas de firma que cancelar.]
-- **RFU-10** [Eliminado; no existen bloques de citas de firma que gestionar.]
+- **RFU-07** El vecino con inscripción aprobada y pendiente de firma puede reservar una hora disponible para firmar presencialmente el libro. Presidente o secretario puede agendar en ventanilla a una persona con ficha por firmar, aunque no tenga cuenta.
+- **RFU-08** El vecino consulta su cita y los horarios generales de atención. Puede acudir sin cita, sujeto a disponibilidad. Reservar una hora no activa la ficha. Sin cupos, se indica contactar a directiva@contactojjvv.cl.
+- **RFU-09** El vecino puede cambiar o cancelar su cita antes de su inicio. Presidente o secretario puede cancelarla con motivo visible para el vecino y registrar inasistencia al terminar el horario. Las cancelaciones, cambios de hora, firmas e inasistencias conservan historial.
+- **RFU-10** Presidente o secretario publica cupos por fecha, hora inicial, hora final y duración por cita, con 15 minutos por defecto; consulta la agenda diaria y retira cupos libres. Los cupos reservados requieren cancelación explícita con motivo, sin eliminación silenciosa.
 - **RFU-11** El presidente o secretario puede activar al socio tras la firma, registrando su fecha de ingreso.
 - **RFU-12** El presidente o secretario puede inscribir en ventanilla con estado por firmar o activo; este último exige fecha de ingreso.
 - **RFU-13** El presidente o secretario puede consultar el carnet y la boleta adjuntos.
@@ -72,7 +72,7 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 - **RFU-36** El presidente o secretario verifica el pago de arriendo y garantía y confirma la reserva; el sistema registra automáticamente $40.000 de ingreso y $40.000 de garantía separada. No hay aprobación contable posterior.
 - **RFU-37** El presidente o secretario puede cancelar reservas y solicitudes pendientes.
 - **RFU-38** El presidente o secretario puede imprimir horarios semanales o mensuales.
-- **RFU-39** Solo el administrador configura horarios, bloques, vigencia y descarga de certificados, plazo de confirmación de sede y catálogos. Sede cuesta $40.000 de arriendo más $40.000 de garantía y residencia $1.000, sin importes editables. Los montos de insumos se definen por préstamo.
+- **RFU-39** Solo el administrador configura horarios y bloques de reserva de sede, vigencia y descarga de certificados, plazo de confirmación de sede y catálogos. Los cupos de firma por fecha son gestionados por presidente o secretario según RFU-10. Sede cuesta $40.000 de arriendo más $40.000 de garantía y residencia $1.000, sin importes editables. Los montos de insumos se definen por préstamo.
 
 ### 5. Ingresos y egresos
 
@@ -120,7 +120,7 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 - **RFU-62** El administrador puede gestionar usuarios y consultar nombre, correo y rol.
 - **RFU-63** El administrador puede gestionar roles.
 - **RFU-64** El vecino puede eliminar su cuenta. Solo un administrador puede eliminar cuentas de dirigentes, conservando ficha e historial; ningún administrador puede eliminar su propia cuenta.
-- **RFU-66** Presidente o secretario gestiona horarios públicos semanales, con varios tramos diarios, visibles en portada y en la ficha por firmar. Sin horarios, informar directiva@contactojjvv.cl. No existe agenda de firma.
+- **RFU-66** Presidente o secretario gestiona horarios públicos semanales, con varios tramos diarios, visibles en portada y en la ficha por firmar. Sin horarios, informar directiva@contactojjvv.cl. Estos horarios informan la atención general y no generan automáticamente cupos de firma.
 
 ## Requisitos funcionales de sistema (RFS)
 
@@ -132,10 +132,10 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 - **RFS-04** Manejar fichas pendientes, por firmar, activas, rechazadas e inactivas.
 - **RFS-05** Exigir motivo de rechazo y mostrarlo al vecino.
 - **RFS-06** Permitir a presidente o secretario reabrir rechazos como pendientes para corregir y reenviar.
-- **RFS-07** [Eliminado; no crear ni ofrecer citas para firma del libro. Conservar los registros históricos existentes.]
-- **RFS-08** La ficha por firmar muestra los horarios de atención publicados. Si no hay horarios, indica contactar a directiva@contactojjvv.cl. No exige una cita para confirmar la firma.
-- **RFS-09** [Eliminado; no reservar ni cancelar citas de firma.]
-- **RFS-10** [Eliminado; no gestionar bloques de agenda de firma.]
+- **RFS-07** Ofrecer cupos futuros habilitados y libres solo para fichas por firmar. Permitir una persona por cupo y una cita pendiente por persona, también ante solicitudes simultáneas. El vecino gestiona únicamente su cita; presidente o secretario puede agendar en ventanilla. Conservar registros anteriores sin inventar resultados de asistencia.
+- **RFS-08** La ficha por firmar muestra su cita, el acceso a la agenda personal y los horarios generales publicados. Sin cupos, indicar contacto con directiva@contactojjvv.cl. No exigir cita para confirmar la firma presencial ni activar al socio por reservar. Al confirmar firma, cerrar la cita pendiente como firmada; al rechazar la inscripción, cancelarla con el motivo de rechazo.
+- **RFS-09** Reservar y cambiar hora en una transacción: si el nuevo cupo dejó de estar disponible, conservar la cita anterior. Permitir al vecino cancelar o cambiar solo antes del inicio. Una cita iniciada requiere resolución por la directiva antes de reservar otra. Registrar cancelación con motivo, cambio de hora, firma o inasistencia, con persona, horario, autor y fecha. La cancelación del vecino libera el cupo; la cancelación de la directiva lo retira. Registrar inasistencia solo después del término de la cita. Mostrar al vecino su historial y motivos, sin enviar notificaciones externas.
+- **RFS-10** Generar cupos por fecha y tramo futuro, con duración de 10, 15, 20, 30 o 60 minutos, seleccionando 15 por defecto. Exigir que el tramo sea múltiplo de la duración y evitar superposiciones. Consultar la agenda por día y retirar solo cupos futuros libres; cancelar expresamente los reservados con motivo. Una pantalla desactualizada no debe permitir cancelar o registrar inasistencia de otra persona que haya ocupado el cupo.
 - **RFS-11** Permitir a presidente o secretario activar la ficha tras la firma, con fecha de ingreso.
 - **RFS-12** Registrar socios en ventanilla sin cuenta, por firmar o activos con fecha de ingreso; correo y adjuntos opcionales, RUT y 6 meses de residencia validados.
 - **RFS-13** Permitir a presidente o secretario consultar carnet y boleta adjuntos.
@@ -253,9 +253,9 @@ Todos los usuarios con sesión iniciada pueden consultar proyectos. Los dirigent
 - **RFS-85** Auditar fecha, autor, cambios e IP en socios, certificados, usuarios, finanzas y cuotas devueltas; incluir descargas de residencia y excluir las de certificado de socio.
 - **RFS-86** Impedir editar o eliminar trazabilidad.
 - **RFS-87** Reservar consulta de auditoría al administrador con filtros por fecha, autor y tipo socio/certificado/usuario/finanzas.
-- **RFS-88** Reservar al administrador horarios de sede, bloques, vigencia/descarga de certificados, plazo de confirmación y catálogos. Mantener residencia fija en $1.000 y sede en $40.000 de arriendo más $40.000 de garantía. Presidente/secretario define los montos y garantías de insumos por préstamo.
+- **RFS-88** Reservar al administrador horarios y bloques de reserva de sede, vigencia/descarga de certificados, plazo de confirmación y catálogos. Presidente o secretario gestiona los cupos de firma por fecha según RFS-10. Mantener residencia fija en $1.000 y sede en $40.000 de arriendo más $40.000 de garantía. Presidente/secretario define los montos y garantías de insumos por préstamo.
 - **RFS-89** Permitir al vecino eliminar su cuenta y al administrador otras cuentas, conservando fichas e historial sin vínculo al usuario. Prohibir autoeliminación a dirigentes y administradores.
-- **RFS-91** Presidente/secretario publica atención semanal con varios tramos diarios, visible en portada y ficha por firmar. Sustituir toda referencia a citas por atención presencial y, si no hay horarios, el correo directiva@contactojjvv.cl. Presidente/secretario confirma la firma y activa al socio sin agendamiento.
+- **RFS-91** Presidente/secretario publica atención semanal con varios tramos diarios, visible en portada y ficha por firmar, separada de los cupos de firma por fecha. Si no hay horarios, mostrar directiva@contactojjvv.cl. Presidente/secretario confirma la firma y activa al socio con o sin cita, sin permitir confirmar la propia firma. Cambiar los horarios generales no elimina ni modifica citas reservadas.
 
 ### 11. Navegación, presentación y conservación histórica
 

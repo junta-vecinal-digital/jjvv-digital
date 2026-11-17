@@ -47,8 +47,22 @@
 
             <x-operation-notice />
             <section class="ui-panel overflow-x-auto"><table class="ui-table"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Creado</th><th>Gestión</th></tr></thead>
-                @forelse($usuarios as $usuario)<x-record-row :id="'usuario_'.$usuario->id" :columns="5" label="Editar usuario"><x-slot name="summary"><td>{{ $usuario->name }}{{ $usuario->is(auth()->user()) ? ' · tú' : '' }}</td><td>{{ $usuario->email }}</td><td>{{ $usuario->nombreRol() }}</td><td>{{ $usuario->created_at->format('d/m/Y') }}</td></x-slot>@include('usuarios._editar')</x-record-row>
-                @empty<tbody><tr><td colspan="5">No se encontraron usuarios.</td></tr></tbody>@endforelse
+                @forelse ($usuarios as $usuario)
+                    <x-record-row :id="'usuario_'.$usuario->id" :columns="5" label="Editar usuario">
+                        <x-slot name="summary">
+                            <td>{{ $usuario->name }}{{ $usuario->is(auth()->user()) ? ' · tú' : '' }}</td>
+                            <td>{{ $usuario->email }}</td>
+                            <td>{{ $usuario->nombreRol() }}</td>
+                            <td>{{ $usuario->created_at->format('d/m/Y') }}</td>
+                        </x-slot>
+
+                        @include('usuarios._editar')
+                    </x-record-row>
+                @empty
+                    <tbody>
+                        <tr><td colspan="5">No se encontraron usuarios.</td></tr>
+                    </tbody>
+                @endforelse
             </table></section>
             <div class="px-4 sm:px-0">{{ $usuarios->links() }}</div>
         </div>

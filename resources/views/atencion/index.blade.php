@@ -1,6 +1,7 @@
 <x-app-layout>
 <x-slot name="header">
 <x-page-heading title="Horarios de atención">
+<a href="{{ route('agenda.index') }}" class="ui-button ui-button-secondary">Agenda de firmas</a>
 @unless(request('crear'))<a href="{{ route('atencion.index',['crear'=>1]) }}" class="ui-button ui-button-primary">Publicar horario</a>
 @endunless
 </x-page-heading>

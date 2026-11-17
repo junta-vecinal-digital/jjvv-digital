@@ -16,6 +16,7 @@
         @if($gestiona || $socioActivo)
             <p class="ui-menu-label">Atención a vecinos</p>
             @if($gestiona)
+                <x-sidebar-link :href="route('agenda.index')" :active="request()->routeIs('agenda.*')">Agenda de firmas</x-sidebar-link>
                 <x-sidebar-link :href="route('socios.index')" :active="request()->routeIs('socios.*', 'grupos.*') && !request()->routeIs('socios.create')">Socios y agrupaciones @if($pendientesMenu['socios'])<x-pendiente-dot />@endif</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.certificados.index')" :active="request()->routeIs('admin.certificados.*')">Certificados @if($pendientesMenu['certificados'])<x-pendiente-dot />@endif</x-sidebar-link>
             @endif
