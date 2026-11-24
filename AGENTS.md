@@ -5,7 +5,7 @@
 - Do not run tests. Let the user test it.
 - Generate only plain text for coding. Do not generate code files unless the user confirms it.
 - Present a plan first, and discuss ypur doubts with the user.
-- "REQUISITOS_REVISADO.md" is the most updated technical descriptor of the software.
+- "REQUISITOS.md" is the most updated technical descriptor of the software.
 
 ## 1. Think Before Coding
 

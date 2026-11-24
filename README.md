@@ -69,8 +69,8 @@ jjvv-digital/
 ├── database/
 │   ├── factories/
 │   ├── migrations/
-│   ├── seeders/
-│   └── database.sqlite
+│   └── seeders/
+│
 ├── lang/
 ├── public/
 ├── resources/
