@@ -23,7 +23,7 @@ Sistema web para la digitalización y centralización de la gestión administrat
 
 ### Base de datos
 
-- **SQLite:** sistema de gestión de base de datos relacional.
+- **MySQL** sistema de gestión de base de datos relacional.
 - **Migraciones de Laravel:** definición y evolución de la estructura de la base de datos.
 
 ### Frontend
@@ -102,5 +102,5 @@ jjvv-digital/
 
 ## Documentación
 
-- [Requisitos y permisos](REQUIREMENTS.md).
+- [Requisitos y permisos](REQUISITOS.md).
 - [Plan de sprints](SPRINTS.md).

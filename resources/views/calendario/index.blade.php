@@ -64,7 +64,7 @@ cerrar() { this.detalle = null; this.origen?.focus(); } }" @keydown.escape.windo
 <form method="GET" action="{{ route('calendario.imprimir') }}" target="horario-imprimible" class="ui-tools mt-6" @submit="imprimir = true">
 <div>
 <x-input-label for="fecha_impresion" value="Fecha del período" />
-<x-date-input id="fecha_impresion" name="fecha" :value="$lunes->toDateString()" required />
+<x-date-input native id="fecha_impresion" name="fecha" :value="$lunes->toDateString()" required />
 </div>
 <div>
 <x-input-label for="periodo_impresion" value="Período" />

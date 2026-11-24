@@ -1,14 +1,11 @@
 # AGENTS.md
 
-This is a Software engineering student's project. It won't be a complete product, only an MVP. Read SPRINTS.md to see the current state.
-
 ## First Rules
 - Do not install anything that is not necessary for the task.
 - Do not run tests. Let the user test it.
 - Generate only plain text for coding. Do not generate code files unless the user confirms it.
-- Present a plan first, followed by a step-by-step guide with code.
-- Treat REQUIREMENTS.md as the source of truth for RFU, RFS, and permissions.
-- Any change to REQUIREMENTS.md requires the user's explicit confirmation for that change. Prior authorizations do not authorize future requirement changes.
+- Present a plan first, and discuss ypur doubts with the user.
+- "REQUISITOS_REVISADO.md" is the most updated technical descriptor of the software.
 
 ## 1. Think Before Coding
 
