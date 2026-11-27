@@ -49,7 +49,7 @@ function reservaHistorica3a(Grupo $grupo, User $autor): Reserva
 
 test('las antiguas acciones de horarios y generación mensual no están disponibles', function (string $rol) {
     $reserva = reservaHistorica3a($this->grupo3a, $this->directiva3a);
-    $antes = $reserva->getAttributes();
+    $antes = $reserva->fresh()->getAttributes();
     $horario = $reserva->horarioFijo;
     $this->actingAs(User::factory()->create(['role' => $rol]));
     $this->post('/grupos/'.$this->grupo3a->id.'/horarios', ['dia_semana' => 2, 'hora_inicio' => '14:00', 'hora_fin' => '15:00'])->assertNotFound();

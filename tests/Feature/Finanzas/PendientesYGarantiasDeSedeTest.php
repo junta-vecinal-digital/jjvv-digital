@@ -46,17 +46,18 @@ test('confirmar una reserva registra cuarenta mil de ingreso y cuarenta mil de g
 })->with(['presidente', 'secretario']);
 
 test('responsable automático conserva registrador de ventanilla y usa aprobador en línea sin aceptar tesorero', function (bool $ventanilla) {
+    TipoInsumo::where('nombre', 'Sillas')->update(['precio_unitario' => 2500]);
     $item = ItemInventario::create(['nombre' => 'Sillas', 'cantidad' => 5, 'tipo_insumo_id' => TipoInsumo::where('nombre', 'Sillas')->value('id')]);
     $datos = [
         'solicitante' => 'socio:'.$this->socioPendientes->id, 'telefono_contacto' => '912345678',
         'fecha_comprometida' => today()->addWeek()->toDateString(),
-        'lineas' => [['item_inventario_id' => $item->id, 'cantidad' => 2]],
+        'lineas' => [['precio_unitario' => 2500, 'item_inventario_id' => $item->id, 'cantidad' => 2]],
         'responsable_id' => $this->tesoreroPendientes->id,
     ];
     if ($ventanilla) $datos += ['monto' => 5000, 'garantia' => 10000];
     $this->actingAs($ventanilla ? $this->presidentePendientes : $this->vecinoPendientes)->post(route('insumos.store'), $datos)->assertSessionHasNoErrors();
     $solicitud = SolicitudInsumo::sole();
-    if (! $ventanilla) $this->actingAs($this->secretarioPendientes)->post(route('insumos.aprobar', $solicitud), [
+    $this->actingAs($this->secretarioPendientes)->post(route('insumos.aprobar', $solicitud), [
         'responsable_id' => $this->tesoreroPendientes->id, 'monto' => 5000, 'garantia' => 10000,
         'fecha_comprometida' => today()->addWeek()->toDateString(),
     ])->assertSessionHasNoErrors();

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Certificado;
+use App\Models\Cita;
 use App\Models\HorarioAtencion;
 use App\Models\Reserva;
 use App\Models\Socio;
@@ -66,22 +67,26 @@ test('los demás roles no pueden gestionar atención aunque conozcan las rutas',
     $this->assertDatabaseCount('horarios_atencion', 1);
 })->with(['admin', 'tesorero', 'vecino']);
 
-test('la firma se confirma sin agendamiento y se informa atención o contacto según disponibilidad', function (bool $conHorarios) {
+test('el vecino agenda la firma y la directiva deja constancia al activar la ficha', function (bool $conHorarios) {
     $usuario = User::factory()->create(['role' => 'vecino']);
     $socio = Socio::create([
         'user_id' => $usuario->id, 'nombre_completo' => 'Vecina por revisar', 'rut' => '12345678-5', 'direccion' => 'Pasaje 100',
         'telefono' => '912345678', 'residente_desde' => '2020-01-01', 'estado' => 'pendiente',
     ]);
-    if ($conHorarios) HorarioAtencion::create(['dia_semana' => 1, 'hora_inicio' => '09:00:00', 'hora_fin' => '12:00:00']);
     $this->patch(route('socios.update', $socio), ['estado' => 'por_firmar'])->assertSessionHasNoErrors();
-    $respuesta = $this->actingAs($usuario)->get(route('socios.create'))->assertOk()->assertDontSee('Reservar hora');
-    if ($conHorarios) $respuesta->assertSee('09:00–12:00');
-    else $respuesta->assertSee('directiva@contactojjvv.cl');
-    $this->get('/mi-cita')->assertNotFound();
-    $this->actingAs($this->presidente5)->get('/agenda')->assertNotFound();
-    $this->patch(route('socios.update', $socio), ['estado' => 'activo'])->assertSessionHasNoErrors();
-    expect($socio->fresh()->estado)->toBe('activo');
-    $this->assertDatabaseCount('citas', 0);
+    if ($conHorarios) HorarioAtencion::create(['dia_semana' => 1, 'hora_inicio' => '09:00:00', 'hora_fin' => '12:00:00']);
+    $this->post(route('agenda.publicar'), [
+        'fecha' => today()->addDay()->toDateString(), 'hora_inicio' => '09:00', 'hora_fin' => '09:30', 'duracion' => 30,
+    ])->assertSessionHasNoErrors();
+    $cita = Cita::sole();
+    $this->actingAs($usuario)->get(route('socios.create'))->assertOk()->assertSee(route('citas.index'))
+        ->assertSee($conHorarios ? '09:00–12:00' : 'directiva@contactojjvv.cl');
+    $this->post(route('citas.reservar'), ['cita_id' => $cita->id])->assertSessionHasNoErrors();
+    expect($cita->fresh()->socio_id)->toBe($socio->id);
+    $this->travelTo($cita->inicio);
+    $this->actingAs($this->presidente5)->patch(route('socios.update', $socio), ['estado' => 'activo'])->assertSessionHasNoErrors();
+    expect($socio->fresh()->estado)->toBe('activo')->and($cita->fresh()->socio_id)->toBeNull();
+    $this->assertDatabaseHas('historial_citas', ['socio_id' => $socio->id, 'estado' => 'firmada']);
 })->with([false, true]);
 
 test('los puntos verdes indican pendientes para la directiva y desaparecen al resolverlos', function (string $rol) {
@@ -131,9 +136,9 @@ test('el panel del presidente muestra solicitudes por revisar sin exponerlas a o
 test('finanzas agrupa sus enlaces y conserva los permisos de cada rol', function (string $rol, bool $permitido) {
     $respuesta = $this->actingAs(User::factory()->create(['role' => $rol]))->get(route('dashboard'))->assertOk();
     if ($permitido) {
-        $respuesta->assertSee('Finanzas')->assertSee('Ingresos y egresos')->assertSee(route('ingresos.index'))
+        $respuesta->assertSee('Ingresos y egresos')->assertSee(route('ingresos.index'));
+        $this->get(route('ingresos.index'))->assertOk()->assertSee(route('egresos.index'))
             ->assertSee(route('finanzas.arriendos.index'));
-        $this->get(route('ingresos.index'))->assertOk()->assertSee(route('egresos.index'));
         $this->get(route('egresos.index'))->assertOk()->assertSee(route('ingresos.index'));
         $this->get(route('finanzas.arriendos.index'))->assertOk();
     } else {

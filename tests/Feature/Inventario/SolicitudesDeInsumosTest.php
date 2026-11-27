@@ -23,6 +23,8 @@ beforeEach(function () {
         'user_id' => $this->vecinoInsumos->id, 'nombre_completo' => 'Solicitante real', 'rut' => '12345678-5',
         'direccion' => 'Calle 123', 'telefono' => '912345678', 'residente_desde' => '2020-01-01', 'estado' => 'activo',
     ]);
+    TipoInsumo::where('nombre', 'Sillas')->update(['precio_unitario' => 1000]);
+    TipoInsumo::where('nombre', 'Mesas')->update(['precio_unitario' => 2000]);
     $this->sillasInsumos = ItemInventario::create(['nombre' => 'Sillas', 'cantidad' => 5, 'tipo_insumo_id' => TipoInsumo::where('nombre', 'Sillas')->value('id')]);
     $this->mesasInsumos = ItemInventario::create(['nombre' => 'Mesas', 'cantidad' => 2, 'tipo_insumo_id' => TipoInsumo::where('nombre', 'Mesas')->value('id')]);
     $this->actingAs($this->vecinoInsumos);
@@ -34,15 +36,13 @@ function datosSolicitudInsumos(ItemInventario $sillas, ItemInventario $mesas, ar
 {
     return array_replace([
         'telefono_contacto' => '912345678', 'fecha_comprometida' => '2026-10-20',
-        'lineas' => [['item_inventario_id' => $sillas->id, 'cantidad' => 3], ['item_inventario_id' => $mesas->id, 'cantidad' => 2]],
+        'lineas' => [['item_inventario_id' => $sillas->id, 'cantidad' => 3, 'precio_unitario' => $sillas->tipoInsumo->precio_unitario], ['item_inventario_id' => $mesas->id, 'cantidad' => 2, 'precio_unitario' => $mesas->tipoInsumo->precio_unitario]],
     ], $cambios);
 }
 
-function aprobarSolicitudInsumos($caso, SolicitudInsumo $solicitud, User $dirigente, int $monto = 7000, int $garantia = 12000): void
+function aprobarSolicitudInsumos($caso, SolicitudInsumo $solicitud, User $dirigente): void
 {
-    $caso->actingAs($dirigente)->post(route('insumos.aprobar', $solicitud), [
-        'responsable_id' => $dirigente->id, 'monto' => $monto, 'garantia' => $garantia,
-    ])->assertSessionHasNoErrors();
+    $caso->actingAs($dirigente)->post(route('insumos.aprobar', $solicitud))->assertSessionHasNoErrors();
 }
 
 function entregarSolicitudInsumos($caso, SolicitudInsumo $solicitud): void
@@ -55,7 +55,7 @@ function entregarSolicitudInsumos($caso, SolicitudInsumo $solicitud): void
         $caso->post(route('insumos.validar-pago', $solicitud), ['pago_verificado' => 1])->assertSessionHasNoErrors();
     }
     $caso->post(route('insumos.entregar', $solicitud), [
-        'fecha_entrega' => now()->toDateString(), 'condiciones' => $solicitud->lineas->mapWithKeys(fn ($l) => [$l->id => 'bueno'])->all(),
+        'fecha_entrega' => now()->toDateString(), 'fecha_comprometida' => '2026-10-20', 'condiciones' => $solicitud->lineas->mapWithKeys(fn ($l) => [$l->id => 'bueno'])->all(),
     ])->assertSessionHasNoErrors();
 }
 
@@ -67,7 +67,7 @@ test('socio solicita varios insumos sin reservar stock ni suplantar autor import
     $solicitud = SolicitudInsumo::sole();
     expect($solicitud->estado)->toBe('pendiente')->and($solicitud->solicitante_id)->toBe($this->vecinoInsumos->id)
         ->and($solicitud->solicitante_nombre)->toBe('Solicitante real')->and($solicitud->registrado_por)->toBe($this->vecinoInsumos->id)
-        ->and($solicitud->monto)->toBeNull()->and($solicitud->garantia)->toBeNull()->and($solicitud->lineas)->toHaveCount(2)
+        ->and($solicitud->monto)->toBe(7000)->and($solicitud->garantia)->toBe(2100)->and($solicitud->lineas)->toHaveCount(2)
         ->and($this->sillasInsumos->fresh()->disponibles())->toBe(5)->and($this->mesasInsumos->fresh()->disponibles())->toBe(2);
     $this->get(route('insumos.show', $solicitud))->assertOk();
     $this->assertDatabaseCount('prestamos', 0);
@@ -102,6 +102,8 @@ test('ventanilla aprueba al representante externo con agrupación explícita sin
     ]);
     $this->actingAs($this->directivaInsumos)->post(route('insumos.store'), $datos)->assertSessionHasNoErrors();
     $solicitud = SolicitudInsumo::sole();
+    aprobarSolicitudInsumos($this, $solicitud, $this->directivaInsumos);
+    $solicitud->refresh();
     expect($solicitud->solicitante_nombre)->toBe('Representante externo')->and($solicitud->grupo_id)->toBe($grupo->id)
         ->and($solicitud->estado)->toBe('aprobado')->and($solicitud->solicitante_id)->toBeNull()
         ->and($solicitud->socio_id)->toBeNull()->and(User::count())->toBe($usuarios);
@@ -141,7 +143,7 @@ test('aprobar reserva todos los insumos y rechaza una segunda solicitud sin rese
     $segunda = SolicitudInsumo::latest('id')->first();
     $dirigente = User::factory()->create(['role' => $rol]);
     aprobarSolicitudInsumos($this, $primera, $dirigente);
-    expect($primera->fresh()->monto)->toBe(7000)->and($primera->fresh()->garantia)->toBe(12000)
+    expect($primera->fresh()->monto)->toBe(7000)->and($primera->fresh()->garantia)->toBe(2100)
         ->and($this->sillasInsumos->fresh()->disponibles())->toBe(2)->and($this->mesasInsumos->fresh()->disponibles())->toBe(0);
     $this->post(route('insumos.aprobar', $segunda), [
         'responsable_id' => $dirigente->id, 'monto' => 0, 'garantia' => 0, 'fecha_comprometida' => '2026-10-20',
@@ -181,7 +183,7 @@ test('entrega no descuenta dos veces y devolución completa libera solo unidades
     $datos = ['fecha_devolucion' => '2026-10-17', 'devoluciones' => $lineas];
     $this->post(route('insumos.devolver', $solicitud), $datos)->assertSessionHasNoErrors();
     expect($solicitud->fresh()->estado)->toBe('devuelto')->and($this->sillasInsumos->fresh()->disponibles())->toBe(4)
-        ->and($this->mesasInsumos->fresh()->disponibles())->toBe(2)->and(Ingreso::saldoCaja())->toBe(0);
+        ->and($this->mesasInsumos->fresh()->disponibles())->toBe(2)->and(Ingreso::saldoCaja())->toBe(7000);
     $this->post(route('insumos.devolver', $solicitud), $datos)->assertSessionHasErrors('operacion');
     $this->get(route('insumos.show', $solicitud))->assertOk();
 });
@@ -192,7 +194,7 @@ test('horarios y puntos verdes muestran pendientes y atrasos solo a la directiva
     $this->post(route('insumos.store'), datosSolicitudInsumos($this->sillasInsumos, $this->mesasInsumos))->assertSessionHasNoErrors();
     $solicitud = SolicitudInsumo::sole();
     $this->actingAs($this->directivaInsumos)->get(route('dashboard'))->assertSee('Hay operaciones pendientes de revisión');
-    aprobarSolicitudInsumos($this, $solicitud, $this->directivaInsumos, 0, 0);
+    aprobarSolicitudInsumos($this, $solicitud, $this->directivaInsumos);
     entregarSolicitudInsumos($this, $solicitud);
     $this->get(route('dashboard'))->assertDontSee('Hay operaciones pendientes de revisión');
     $this->travelTo(Carbon::parse('2026-10-21 10:00:00'));
@@ -202,9 +204,10 @@ test('horarios y puntos verdes muestran pendientes y atrasos solo a la directiva
         ->assertDontSee('Hay operaciones pendientes de revisión');
 });
 
-test('la aprobación no acepta montos negativos', function (array $cambios, string $campo) {
+test('la aprobación de solicitudes históricas sin tarifa fija rechaza montos negativos', function (array $cambios, string $campo) {
     $this->post(route('insumos.store'), datosSolicitudInsumos($this->sillasInsumos, $this->mesasInsumos))->assertSessionHasNoErrors();
     $solicitud = SolicitudInsumo::sole();
+    $solicitud->update(['tarifa_fija' => false]);
     $datos = array_replace([
         'responsable_id' => $this->vecinoInsumos->id, 'monto' => 0, 'garantia' => 0, 'fecha_comprometida' => '2026-10-20',
     ], $cambios);
@@ -231,17 +234,17 @@ test('entregas duplicadas y devoluciones inválidas no modifican unidades ni cie
         ->and(Prestamo::count())->toBe(2)->and($this->sillasInsumos->fresh()->disponibles())->toBe(2);
 })->with(['daños excesivos', 'daños sin estado', 'futura', 'anterior']);
 
-test('secretario valida pago registra contabilidad y entrega en el mismo flujo', function (bool $ventanilla, int $aporte, int $garantia) {
+test('secretario valida pago registra contabilidad y entrega en el mismo flujo', function (bool $ventanilla) {
     $secretario = User::factory()->create(['role' => 'secretario']);
     $datos = datosSolicitudInsumos($this->sillasInsumos, $this->mesasInsumos);
     if ($ventanilla) $datos += [
         'solicitante' => 'manual', 'solicitante_nombre' => 'Vecino sin cuenta', 'solicitante_rut' => '11111111-1',
-        'direccion_contacto' => 'Calle 456', 'monto' => $aporte, 'garantia' => $garantia,
+        'direccion_contacto' => 'Calle 456',
     ];
     $this->actingAs($ventanilla ? $secretario : $this->vecinoInsumos)->post(route('insumos.store'), $datos)->assertSessionHasNoErrors();
     $solicitud = SolicitudInsumo::sole();
-    if (! $ventanilla) aprobarSolicitudInsumos($this, $solicitud, $secretario, $aporte, $garantia);
-    $entrega = ['fecha_entrega' => '2026-10-17', 'condiciones' => $solicitud->lineas->mapWithKeys(fn ($l) => [$l->id => 'bueno'])->all()];
+    aprobarSolicitudInsumos($this, $solicitud, $secretario);
+    $entrega = ['fecha_entrega' => '2026-10-17', 'fecha_comprometida' => '2026-10-20', 'condiciones' => $solicitud->lineas->mapWithKeys(fn ($l) => [$l->id => 'bueno'])->all()];
     $this->actingAs($secretario)->post(route('insumos.entregar', $solicitud), $entrega)->assertSessionHasErrors('operacion');
     $this->actingAs($ventanilla ? $secretario : $this->vecinoInsumos)->post(route('insumos.pago', $solicitud), [
         'fecha_pago' => '2026-10-17', 'medio_pago' => 'transferencia',
@@ -250,21 +253,22 @@ test('secretario valida pago registra contabilidad y entrega en el mismo flujo',
     $this->actingAs($secretario)->post(route('insumos.entregar', $solicitud), $entrega)->assertSessionHasErrors('operacion');
     $this->post(route('insumos.validar-pago', $solicitud), [])->assertSessionHasErrors('pago_verificado');
     $validacion = ['pago_verificado' => 1];
-    if ($ventanilla) $validacion += $entrega + ['entregar_ahora' => 1];
+
     $this->post(route('insumos.validar-pago', $solicitud), $validacion)->assertSessionHasNoErrors();
-    expect($solicitud->fresh()->pago_validado_por)->toBe($secretario->id)->and($solicitud->pago_registrado_en)->not->toBeNull();
-    if (! $ventanilla) $this->post(route('insumos.entregar', $solicitud), $entrega)->assertSessionHasNoErrors();
+    expect($solicitud->fresh()->pago_validado_por)->toBe($secretario->id)->and($solicitud->fresh()->pago_registrado_en)->not->toBeNull();
+    $this->post(route('insumos.entregar', $solicitud), $entrega)->assertSessionHasNoErrors();
     expect($solicitud->fresh()->estado)->toBe('entregado')->and($this->sillasInsumos->fresh()->disponibles())->toBe(2);
-    $this->assertDatabaseCount('ingresos', $aporte > 0 ? 1 : 0);
+    $this->assertDatabaseCount('ingresos', 1);
     $this->get(route('ingresos.index'))->assertForbidden();
     $this->actingAs($this->directivaInsumos)->get(route('dashboard'))->assertOk()->assertDontSee('Hay operaciones pendientes de revisión');
-    expect(Ingreso::saldoCaja())->toBe($aporte);
-    $this->assertDatabaseCount('ingresos', $aporte > 0 ? 1 : 0);
-    $this->assertDatabaseCount('garantias', $garantia > 0 ? 1 : 0);
+    expect(Ingreso::saldoCaja())->toBe(7000);
+    $this->assertDatabaseCount('ingresos', 1);
+    $this->assertDatabaseCount('garantias', 1);
     $this->get(route('dashboard'))->assertOk()->assertDontSee('Hay operaciones pendientes de revisión');
-})->with([false, true])->with([[7000, 0], [0, 12000]]);
+})->with([false, true]);
 
 test('ventanilla gratuita permite registrar entrega y devolución sin pago ni ingreso', function (string $rol) {
+    TipoInsumo::whereIn('nombre', ['Sillas', 'Mesas'])->update(['precio_unitario' => 0]);
     $dirigente = User::factory()->create(['role' => $rol]);
     $this->actingAs($dirigente)->post(route('insumos.store'), datosSolicitudInsumos($this->sillasInsumos, $this->mesasInsumos, [
         'solicitante' => 'manual', 'solicitante_nombre' => 'Vecino sin cuenta', 'solicitante_rut' => '11111111-1',
@@ -272,6 +276,11 @@ test('ventanilla gratuita permite registrar entrega y devolución sin pago ni in
         'estados_salida' => [$this->sillasInsumos->id => 'desgaste', $this->mesasInsumos->id => 'bueno'],
     ]))->assertSessionHasNoErrors();
     $solicitud = SolicitudInsumo::sole();
+    aprobarSolicitudInsumos($this, $solicitud, $dirigente);
+    $this->post(route('insumos.entregar', $solicitud), ['fecha_entrega' => today()->toDateString(), 'fecha_comprometida' => '2026-10-20',
+        'condiciones' => $solicitud->lineas->mapWithKeys(fn ($l) => [$l->id => $l->item_inventario_id === $this->sillasInsumos->id ? 'desgaste' : 'bueno'])->all(),
+    ])->assertSessionHasNoErrors();
+    $solicitud->refresh();
     expect($solicitud->estado)->toBe('entregado')->and($solicitud->pago_validado_en)->toBeNull()
         ->and($solicitud->lineas->firstWhere('item_inventario_id', $this->sillasInsumos->id)->prestamo->estado_salida)->toBe('desgaste');
     $this->post(route('insumos.devolver', $solicitud), [
@@ -283,3 +292,28 @@ test('ventanilla gratuita permite registrar entrega y devolución sin pago ni in
     $this->assertDatabaseCount('garantias', 0);
     expect(Storage::disk('local')->allFiles())->toBe([]);
 })->with(['presidente', 'secretario']);
+
+test('el cambio de tarifa por tramo conserva el préstamo entregado y exige el precio vigente en solicitudes nuevas', function () {
+    $datos = datosSolicitudInsumos($this->sillasInsumos, $this->mesasInsumos);
+    $this->post(route('insumos.store'), $datos)->assertSessionHasNoErrors();
+    $anterior = SolicitudInsumo::sole();
+    aprobarSolicitudInsumos($this, $anterior, $this->directivaInsumos);
+    entregarSolicitudInsumos($this, $anterior);
+
+    $this->actingAs(User::factory()->create(['role' => 'admin']))
+        ->put(route('parametros.insumos.update', $this->sillasInsumos->tipoInsumo), [
+            'precio_unitario' => 1200, 'tramos' => [['desde' => 3, 'precio' => 800]],
+        ])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->vecinoInsumos)->post(route('insumos.store'), $datos)->assertSessionHasErrors('lineas');
+    $this->assertDatabaseCount('solicitudes_insumos', 1);
+    $datos['lineas'][0]['precio_unitario'] = 800;
+    $this->post(route('insumos.store'), $datos)->assertSessionHasNoErrors();
+    $nueva = SolicitudInsumo::latest('id')->firstOrFail();
+    expect($nueva->monto)->toBe(6400)->and($nueva->garantia)->toBe(1920);
+    $anterior->refresh();
+    expect($anterior->estado)->toBe('entregado')->and($anterior->monto)->toBe(7000)->and($anterior->garantia)->toBe(2100);
+    $this->assertDatabaseHas('solicitud_insumo_lineas', [
+        'solicitud_insumo_id' => $anterior->id, 'item_inventario_id' => $this->sillasInsumos->id, 'precio_unitario' => 1000,
+    ]);
+});

@@ -30,20 +30,21 @@ test('ciclo completo de préstamo mantiene consistentes existencias garantía in
         'direccion' => 'Pasaje de prueba 123', 'telefono' => '912345678', 'residente_desde' => '2020-01-01', 'estado' => 'activo',
     ]);
     $grupo = Grupo::create(['nombre' => 'Taller de cierre', 'representante_id' => $socio->id]);
+    TipoInsumo::where('nombre', 'Sillas')->update(['precio_unitario' => 2000]);
     $item = ItemInventario::create([
         'nombre' => 'Sillas', 'cantidad' => 5, 'tipo_insumo_id' => TipoInsumo::where('nombre', 'Sillas')->value('id'),
     ]);
 
     $this->actingAs($vecino)->post(route('insumos.store'), [
         'grupo_id' => $grupo->id, 'telefono_contacto' => $socio->telefono, 'fecha_comprometida' => '2026-10-20',
-        'lineas' => [['item_inventario_id' => $item->id, 'cantidad' => 3]],
+        'lineas' => [['precio_unitario' => 2000, 'item_inventario_id' => $item->id, 'cantidad' => 3]],
     ])->assertSessionHasNoErrors();
     $solicitud = SolicitudInsumo::sole();
     expect($item->fresh()->disponibles())->toBe(5)->and($solicitud->grupo_id)->toBe($grupo->id);
     $this->get(route('finanzas.insumos.show', $solicitud))->assertForbidden();
 
     $this->actingAs($secretario)->post(route('insumos.aprobar', $solicitud), [
-        'responsable_id' => $tesorero->id, 'monto' => 6000, 'garantia' => 10000, 'fecha_comprometida' => '2026-10-20',
+        'responsable_id' => $tesorero->id, 'monto' => 6000, 'garantia' => 1800, 'fecha_comprometida' => '2026-10-20',
     ])->assertSessionHasNoErrors();
     expect($item->fresh()->disponibles())->toBe(2);
     $this->get(route('finanzas.insumos.show', $solicitud))->assertForbidden();
@@ -57,13 +58,13 @@ test('ciclo completo de préstamo mantiene consistentes existencias garantía in
 
     $linea = $solicitud->lineas()->sole();
     $this->actingAs($secretario)->post(route('insumos.entregar', $solicitud), [
-        'fecha_entrega' => '2026-10-17', 'condiciones' => [$linea->id => 'bueno'],
+        'fecha_entrega' => '2026-10-17', 'fecha_comprometida' => '2026-10-20', 'condiciones' => [$linea->id => 'bueno'],
     ])->assertSessionHasNoErrors();
     expect($item->fresh()->disponibles())->toBe(2)->and(Ingreso::saldoCaja())->toBe(6000);
     // El pago validado ya registró ingreso y garantía, sin un paso contable separado.
     $this->actingAs($tesorero);
     $garantia = Garantia::sole();
-    expect(Ingreso::saldoCaja())->toBe(6000)->and($garantia->monto)->toBe(10000);
+    expect(Ingreso::saldoCaja())->toBe(6000)->and($garantia->monto)->toBe(1800);
     $this->get(route('insumos.show', $solicitud))->assertForbidden();
     $this->actingAs($secretario)->post(route('insumos.devolver', $solicitud), [
         'fecha_devolucion' => '2026-10-17',
@@ -72,23 +73,23 @@ test('ciclo completo de préstamo mantiene consistentes existencias garantía in
     expect($item->fresh()->disponibles())->toBe(4)->and($garantia->fresh()->estado)->toBe('por_devolver');
 
     $this->actingAs($tesorero)->post(route('finanzas.garantias.retener', $garantia), [
-        'fecha_resolucion' => '2026-10-17', 'monto_retenido' => 2500, 'motivo_retencion' => 'Daño en una silla',
+        'fecha_resolucion' => '2026-10-17', 'monto_retenido' => 500, 'motivo_retencion' => 'Daño en una silla',
     ])->assertSessionHasNoErrors();
     $garantia->refresh();
-    expect($garantia->monto_devuelto)->toBe(7500)->and($garantia->monto_retenido)->toBe(2500)->and(Ingreso::saldoCaja())->toBe(8500);
+    expect($garantia->monto_devuelto)->toBe(1300)->and($garantia->monto_retenido)->toBe(500)->and(Ingreso::saldoCaja())->toBe(6500);
     $resolucion = $garantia->getAttributes();
     $filtros = ['desde' => '2026-10-17', 'hasta' => '2026-10-17', 'grupo_id' => $grupo->id];
     $this->get(route('reportes.financieros', $filtros))->assertOk()
-        ->assertViewHas('totales', ['ingresos' => 8500, 'egresos' => 0, 'devoluciones' => 0, 'neto' => 8500])
+        ->assertViewHas('totales', ['ingresos' => 6500, 'egresos' => 0, 'devoluciones' => 0, 'neto' => 6500])
         ->assertViewHas('movimientos', fn ($filas) => $filas->count() === 2 && $filas->every(fn ($f) => $f['grupo_id'] === $grupo->id));
 
     $cobro = $solicitud->ingresos()->sole();
     $this->actingAs($presidente)->post(route('ingresos.anular', $cobro), ['motivo_anulacion' => 'Corregir registro del cobro'])->assertSessionHasNoErrors();
     $this->get(route('reportes.financieros', $filtros))->assertOk()
-        ->assertViewHas('totales', ['ingresos' => 2500, 'egresos' => 0, 'devoluciones' => 0, 'neto' => 2500]);
+        ->assertViewHas('totales', ['ingresos' => 500, 'egresos' => 0, 'devoluciones' => 0, 'neto' => 500]);
     $this->actingAs($tesorero)->post(route('finanzas.insumos.reingresar', $solicitud))->assertSessionHasNoErrors();
     $this->get(route('reportes.financieros', $filtros))->assertOk()
-        ->assertViewHas('totales', ['ingresos' => 8500, 'egresos' => 0, 'devoluciones' => 0, 'neto' => 8500]);
+        ->assertViewHas('totales', ['ingresos' => 6500, 'egresos' => 0, 'devoluciones' => 0, 'neto' => 6500]);
     expect($garantia->fresh()->getAttributes())->toBe($resolucion)->and($item->fresh()->disponibles())->toBe(4)
         ->and($solicitud->ingresos()->vigentes()->count())->toBe(1)->and($solicitud->fresh()->estado)->toBe('devuelto');
     $this->assertDatabaseCount('garantias', 1);

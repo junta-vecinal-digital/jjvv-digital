@@ -131,10 +131,11 @@ test('representantes externos requieren RUT válido y el préstamo conserva su i
     $this->post(route('grupos.store'), $datos + ['representante_rut' => '12345678-0'])->assertSessionHasErrors('representante_rut');
     $this->post(route('grupos.store'), $datos + ['representante_rut' => '12.345.678-5'])->assertSessionHasNoErrors();
     $grupo = Grupo::sole();
+    TipoInsumo::where('nombre', 'Sillas')->update(['precio_unitario' => 0]);
     $item = ItemInventario::create(['nombre' => 'Sillas', 'cantidad' => 5, 'tipo_insumo_id' => TipoInsumo::where('nombre', 'Sillas')->value('id')]);
     $solicitud = [
         'solicitante' => 'grupo:'.$grupo->id, 'grupo_id' => $grupo->id, 'monto' => 0, 'garantia' => 0, 'telefono_contacto' => '912345678',
-        'fecha_comprometida' => now()->addWeek()->toDateString(), 'lineas' => [['item_inventario_id' => $item->id, 'cantidad' => 1]],
+        'fecha_comprometida' => now()->addWeek()->toDateString(), 'lineas' => [['precio_unitario' => 0, 'item_inventario_id' => $item->id, 'cantidad' => 1]],
     ];
     $this->post(route('insumos.store'), $solicitud)->assertSessionHasNoErrors();
     expect(SolicitudInsumo::sole()->solicitante_rut)->toBe('12345678-5');
@@ -147,11 +148,12 @@ test('representantes externos requieren RUT válido y el préstamo conserva su i
 
 test('dirigentes sin ficha activa conservan gestión pero no pueden solicitar insumos propios', function (string $rol) {
     $usuario = User::factory()->create(['role' => $rol]);
+    TipoInsumo::where('nombre', 'Sillas')->update(['precio_unitario' => 0]);
     $item = ItemInventario::create(['nombre' => 'Sillas', 'cantidad' => 5, 'tipo_insumo_id' => TipoInsumo::where('nombre', 'Sillas')->value('id')]);
     $respuesta = $this->actingAs($usuario)->post(route('insumos.store'), [
         'solicitante' => 'usuario:'.$usuario->id, 'telefono_contacto' => '912345678',
         'fecha_comprometida' => now()->addWeek()->toDateString(),
-        'lineas' => [['item_inventario_id' => $item->id, 'cantidad' => 1]],
+        'lineas' => [['precio_unitario' => 0, 'item_inventario_id' => $item->id, 'cantidad' => 1]],
     ]);
     if ($rol === 'tesorero') $respuesta->assertForbidden();
     else $respuesta->assertSessionHasErrors('solicitante');

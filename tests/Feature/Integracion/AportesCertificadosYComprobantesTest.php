@@ -89,7 +89,7 @@ test('emitir una solicitud histórica conserva el importe originalmente guardado
     $this->actingAs($this->emisorAporte)->post(route('admin.certificados.emitir', $certificado), [
         'validar_emitir' => 1, 'documentos_verificados' => 1, 'pago_verificado' => 1,
     ])->assertSessionHasNoErrors();
-    expect((int) $certificado->fresh()->aporte)->toBe($monto)->and($certificado->estado)->toBe('emitido');
+    expect((int) $certificado->refresh()->aporte)->toBe($monto)->and($certificado->estado)->toBe('emitido');
 })->with([0, 2500]);
 
 test('identidad del otorgante queda fija al renombrar cambiar rol o eliminar su cuenta', function () {

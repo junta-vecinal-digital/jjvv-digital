@@ -106,7 +106,7 @@ test('uso de recursos cuenta horas confirmadas e incluye insumos por fecha de so
     ]);
     $this->get(route('reportes.recursos', $this->periodoResumen))->assertOk()
         ->assertViewHas('uso', fn ($uso) => $uso['reservas'] === 2 && $uso['horas'] == 2 && $uso['prestamos'] === 1 && $uso['atrasados'] === 1)
-        ->assertSee('Actividad histórica')->assertSee('Solicitante del período');
+        ->assertSee('10/10/2026 10:00')->assertSee('11/10/2026 10:00')->assertSee('Solicitante del período');
     $this->assertDatabaseCount('ingresos', 0);
 });
 

@@ -64,7 +64,7 @@ test('la aprobación no modifica el precio ni extiende el plazo ni registra ingr
     $vence = $reserva->vence_en->copy();
     $usuario = User::factory()->create(['role' => $rol]);
     $this->actingAs($usuario)->post(route('arriendos.aprobar', $reserva), ['valor_arriendo' => 1, 'garantia_reserva' => 1])->assertSessionHasNoErrors();
-    expect($reserva->fresh()->valor_arriendo)->toBe(40000)->and($reserva->valor_garantia)->toBe(40000)
+    expect($reserva->refresh()->valor_arriendo)->toBe(40000)->and($reserva->valor_garantia)->toBe(40000)
         ->and($reserva->aporte_definido_por)->toBe($usuario->id)->and($reserva->vence_en->equalTo($vence))->toBeTrue();
     $this->post(route('arriendos.aprobar', $reserva))->assertSessionHasErrors('arriendo');
     $this->assertDatabaseCount('ingresos', 0);
@@ -148,7 +148,7 @@ test('ventanilla permite adjuntar al crear o después sin confirmar anticipadame
 test('aprobar una solicitud histórica conserva sus montos guardados', function () {
     $reserva = pendienteSedeAporte($this->socioAporte, ['valor_arriendo' => 17500, 'valor_garantia' => 0, 'aporte_definido_en' => null]);
     $this->post(route('arriendos.aprobar', $reserva))->assertSessionHasNoErrors();
-    expect($reserva->fresh()->valor_arriendo)->toBe(17500)->and($reserva->valor_garantia)->toBe(0);
+    expect($reserva->refresh()->valor_arriendo)->toBe(17500)->and($reserva->valor_garantia)->toBe(0);
 });
 
 test('parámetros no permite cambiar precios fijos y la reserva no presenta campos de importe', function () {

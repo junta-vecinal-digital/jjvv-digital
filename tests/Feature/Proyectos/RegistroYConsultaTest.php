@@ -65,7 +65,9 @@ test('todos los roles con sesión consultan proyectos y su estado', function (st
     $usuario = User::factory()->create(['role' => $rol]);
     $this->actingAs($usuario)->get(route('proyectos.index'))->assertOk()->assertSee('Mejoramiento de la sede');
     $this->get(route('proyectos.show', $this->proyecto))->assertOk()->assertSee('Municipalidad')->assertSee('Postulado');
-    $this->get(route('dashboard'))->assertOk()->assertSee(route('proyectos.index'));
+    $noticias = in_array($rol, ['presidente', 'secretario']) ? 'noticias.gestion' : 'noticias.panel';
+    $this->get(route('dashboard'))->assertOk()->assertSee(route($noticias));
+    $this->get(route($noticias))->assertOk()->assertSee(route('proyectos.index'));
 })->with(['presidente', 'secretario', 'tesorero', 'admin', 'vecino']);
 
 test('la consulta no depende del estado de la ficha de socio', function (string $estado) {

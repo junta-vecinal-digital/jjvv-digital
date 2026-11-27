@@ -3,6 +3,9 @@
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+// Storage::fake limpia su directorio al iniciar cada prueba. Aísla las ejecuciones simultáneas.
+$_SERVER['TEST_TOKEN'] ??= 'pest_'.getmypid();
+
 /*
 |--------------------------------------------------------------------------
 | Test Case

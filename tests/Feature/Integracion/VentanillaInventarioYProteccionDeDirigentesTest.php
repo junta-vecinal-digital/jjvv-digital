@@ -52,15 +52,17 @@ test('administrador elimina otra cuenta conserva ficha y no se elimina a si mism
 
 test('ventanilla registra y aprueba insumos para vecino sin ficha ni agrupacion', function (string $rol) {
     $responsable = User::factory()->create(['role' => $rol]);
+    TipoInsumo::where('nombre', 'Sillas')->update(['precio_unitario' => 0]);
     $item = ItemInventario::create(['nombre' => 'Sillas', 'cantidad' => 5, 'tipo_insumo_id' => TipoInsumo::where('nombre', 'Sillas')->value('id')]);
     $this->actingAs($responsable)->post(route('insumos.store'), [
         'solicitante' => 'manual', 'solicitante_nombre' => 'Vecino de ventanilla', 'solicitante_rut' => '12345678-5',
         'direccion_contacto' => 'Calle 123', 'telefono_contacto' => '912345678', 'monto' => 0, 'garantia' => 0,
         'fecha_comprometida' => today()->addWeek()->toDateString(),
-        'lineas' => [['item_inventario_id' => $item->id, 'cantidad' => 2]],
+        'lineas' => [['precio_unitario' => 0, 'item_inventario_id' => $item->id, 'cantidad' => 2]],
     ])->assertSessionHasNoErrors();
     $solicitud = SolicitudInsumo::sole();
     expect($solicitud->socio_id)->toBeNull()->and($solicitud->grupo_id)->toBeNull()->and($solicitud->canal)->toBe('ventanilla');
+    $this->post(route('insumos.aprobar', $solicitud))->assertSessionHasNoErrors();
     expect($solicitud->fresh()->estado)->toBe('aprobado');
     $this->get(route('insumos.show', $solicitud))->assertOk()->assertSee('action="'.route('insumos.entregar', $solicitud).'"', false);
     $this->get(route('insumos.show', [$solicitud, 'consulta' => 'historial']))->assertOk()

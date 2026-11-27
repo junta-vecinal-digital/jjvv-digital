@@ -2,85 +2,69 @@
 
 Sistema web para la digitalización y centralización de la gestión administrativa de una Junta de Vecinos.
 
-## Instalación local para la revisión del proyecto
+## Instalación local de JJVV Digital
 
-### 1. Descargar y extraer el proyecto
+### 1. Requisitos del entorno
 
-Desde el enlace de Google Drive recibido, descargar el archivo ZIP y seleccionar **Extraer todo** en el Explorador de Windows. Abrir la carpeta extraída que contiene el archivo `artisan`. Para iniciar PowerShell en esa ubicación, escribir `powershell` en la barra de direcciones del Explorador y presionar **Enter**.
+- PHP de línea de comandos, rama 8.4 a partir de 8.4.1 o rama 8.5, con la extensión pdo_mysql habilitada.
+- Composer 2 con composer-runtime-api compatible con ^2.2.2.
+- Node.js 22.12.0 o posterior. Para incluir el componente opcional Laravel Multiplex se requiere al menos Node.js 22.13.0.
+- npm compatible con el formato 3 de package-lock.json.
+- MySQL Server 8 en ejecución y una cuenta con permisos para crear la base de datos y el usuario de la aplicación.
 
-### 2. Verificar los requisitos
+### 2. Base de datos y conexión
 
-Para esta instalación se requiere PHP 8.4 (versión 8.4.1 o posterior de esa rama), Composer 2, Node.js 22.12 o superior con npm y MySQL Server 8 con su cliente de línea de comandos. Se necesita conexión a internet durante la descarga de las dependencias.
+Ejecutar las siguientes sentencias en MySQL con una cuenta administrativa:
 
-Instalar las herramientas que falten y comprobar en PowerShell las versiones disponibles y los módulos de PHP con los siguientes comandos.
+- CREATE DATABASE jjvv_digital CHARACTER SET utf8mb4;
 
-```powershell
-php -v
-composer --version
-node -v
-npm.cmd -v
-php -m
-```
+- CREATE USER 'jjvv_app'@'127.0.0.1' IDENTIFIED BY 'CONTRASENA_MYSQL';
 
-Verificar que `pdo_mysql` figure en la lista de módulos. Si falta, ejecutar `php --ini` y abrir el archivo indicado en **Loaded Configuration File**. Quitar el punto y coma inicial de la línea `extension=pdo_mysql`, guardar el archivo y volver a ejecutar `php -m`.
+- GRANT ALL PRIVILEGES ON jjvv_digital.* TO 'jjvv_app'@'127.0.0.1';
 
-### 3. Crear la base de datos de revisión en MySQL
+En PowerShell, desde la raíz del proyecto, crear el archivo de configuración local a partir de la plantilla.
 
-Con el servicio MySQL en ejecución, abrir **MySQL Command Line Client** e ingresar la contraseña de administración definida al instalar el servidor. En la consola de MySQL, ejecutar las siguientes sentencias una sola vez. Sustituir `CLAVE_DE_REVISION` por una contraseña propia antes de ejecutarlas y conservarla para el paso siguiente.
+- Copy-Item .env.example .env
 
-```sql
-CREATE DATABASE jjvv_revision CHARACTER SET utf8mb4;
-CREATE USER 'jjvv_app'@'127.0.0.1' IDENTIFIED BY 'CLAVE_DE_REVISION';
-GRANT ALL PRIVILEGES ON jjvv_revision.* TO 'jjvv_app'@'127.0.0.1';
-```
+En .env, sustituir el bloque de conexión por los siguientes valores e introducir la misma contraseña que en MySQL.
 
-### 4. Conectar Laravel a MySQL e instalar la aplicación
+- DB_CONNECTION=mysql
 
-En PowerShell, desde la carpeta que contiene `artisan`, crear el archivo de configuración local y abrirlo en el Bloc de notas.
+- DB_HOST=127.0.0.1
 
-```powershell
-Copy-Item .env.example .env
-notepad .env
-```
+- DB_PORT=3306
 
-Reemplazar el bloque que comienza en `DB_CONNECTION` y termina en `DB_PASSWORD` por el siguiente. Introducir la contraseña creada para `jjvv_app`, ajustar el puerto si se eligió uno distinto de 3306 y guardar el archivo. Las seis líneas deben quedar activas, sin `#` al inicio.
+- DB_DATABASE=jjvv_digital
 
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=jjvv_revision
-DB_USERNAME=jjvv_app
-DB_PASSWORD="CLAVE_DE_REVISION"
-```
+- DB_USERNAME=jjvv_app
 
-Ejecutar los siguientes comandos en orden. Si Composer informa que falta una extensión de PHP, habilitarla en `php.ini` y repetir `composer install` antes de continuar.
+- DB_PASSWORD="CONTRASENA_MYSQL"
 
-```powershell
-composer install
-php artisan key:generate
-php artisan migrate --seed
-npm.cmd ci
-npm.cmd run build
-```
+### 3. Instalación y arranque
 
-Con estos pasos se crean las tablas y las cuentas de prueba y se compilan los estilos de la aplicación. Para revisar el sistema con fichas de socios, reservas y movimientos financieros ficticios, se puede cargar el conjunto de datos de demostración.
+Instalar las dependencias fijadas en los archivos de bloqueo, generar la clave de la aplicación, aplicar las migraciones con los datos iniciales y compilar los recursos de la interfaz.
 
-```powershell
-php artisan db:seed --class=DemoSeeder
-```
+- composer install
 
-### 5. Iniciar la aplicación y revisar el padrón
+- php artisan key:generate
 
-```powershell
-php artisan serve
-```
+- php artisan migrate --seed
 
-Abrir en el navegador la dirección indicada en PowerShell (habitualmente `http://127.0.0.1:8000`). Desde la portada, iniciar sesión con el correo **presidente@jjvv.cl** y la contraseña **password**. Abrir el padrón de socios. Si se cargaron los datos de demostración, allí se mostrarán las fichas ficticias.
+- npm.cmd ci
 
-Para revisar los permisos de otros perfiles, se puede cerrar sesión e ingresar con `admin@jjvv.cl`, `secretario@jjvv.cl`, `tesorero@jjvv.cl` o `vecino@jjvv.cl`. Todas estas cuentas locales utilizan la misma contraseña.
+- npm.cmd run build
 
-Mantener abierta la ventana de PowerShell durante la revisión. Para detener el servidor de Laravel, presionar **Ctrl+C**. Para retomar la revisión otro día, comprobar que el servicio MySQL esté en ejecución, abrir PowerShell en la misma carpeta y ejecutar `php artisan serve`. Los datos se conservan en la base `jjvv_revision`.
+En el entorno local, la carga inicial crea las cuentas presidente@jjvv.cl, secretario@jjvv.cl, tesorero@jjvv.cl, admin@jjvv.cl y vecino@jjvv.cl, con la contraseña de demostración «password». Para incorporar también fichas de socios, reservas y movimientos financieros ficticios, ejecutar la carga opcional en el entorno local.
+
+- php artisan db:seed --class=DemoSeeder
+
+Iniciar el servidor de desarrollo de Laravel.
+
+- php artisan serve
+
+La aplicación queda disponible en la dirección indicada por el servidor, habitualmente http://127.0.0.1:8000.
+
+# Acerca del proyecto
 
 ## Objetivos
 
@@ -93,30 +77,16 @@ Mantener abierta la ventana de PowerShell durante la revisión. Para detener el 
 
 ## Tecnologías utilizadas
 
-### Backend
+Los requisitos de PHP, Composer, Node.js, npm y MySQL figuran en [Requisitos del entorno](#1-requisitos-del-entorno). Las versiones de los paquetes corresponden a [composer.lock](composer.lock) y [package-lock.json](package-lock.json).
 
-- **PHP 8.3:** lenguaje de programación.
-- **Laravel 13:** framework para el desarrollo de la aplicación web.
-- **Laravel Breeze:** scaffolding de autenticación y componentes base.
-- **Eloquent ORM:** gestión de modelos y acceso a la base de datos.
-- **Blade:** motor de plantillas de Laravel.
-
-### Base de datos
-
-- **MySQL** sistema de gestión de base de datos relacional.
-- **Migraciones de Laravel:** definición y evolución de la estructura de la base de datos.
-
-### Frontend
-
-- **Vite:** compilación y administración de recursos frontend.
-- **TailAdmin con Tailwind CSS 4:** framework de estilos.
-- **Alpine.js:** interactividad en la interfaz.
-
-### Herramientas adicionales
-
-- **Composer:** administración de dependencias de PHP.
-- **npm:** administración de dependencias frontend.
-- **Pest:** herramienta de pruebas configurada en el proyecto.
+| Componente | Versión | Uso en el proyecto |
+| --- | --- | --- |
+| Laravel | 13.35.0 | Framework MVC. Incluye Eloquent ORM para el acceso a datos, Blade para las vistas y las migraciones que definen el esquema de MySQL. |
+| Laravel Breeze | 2.4.2 | Base de los flujos de autenticación. |
+| Vite | 8.3.3 | Compilación de JavaScript y CSS, integrada con Laravel mediante `laravel-vite-plugin` 3.2.0. |
+| Tailwind CSS | 4.3.3 | Estilos de la interfaz, con colores y navegación adaptados de TailAdmin. |
+| Alpine.js | 3.17.4 | Interacción en formularios y navegación. |
+| Pest | 5.3.1 | Pruebas automatizadas sobre PHPUnit 13.4.1. |
 
 ## Arquitectura general
 

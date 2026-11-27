@@ -19,15 +19,14 @@ test('la gestión se separa del calendario y guarda en Reservas con las mismas v
     $this->get(route('reservas.index', ['crear' => 1]))->assertOk()->assertSee('action="'.route('arriendos.store').'"', false)
         ->assertSee(route('inventario.index'));
     $fecha = now()->addDay();
-    $this->post(route('reservas.store'), [
-        'fecha' => $fecha->toDateString(), 'hora_inicio' => '10:00', 'hora_fin' => '11:00', 'tipo' => 'actividad',
+    $datos = [
+        'fecha' => $fecha->toDateString(), 'hora_inicio' => '10:00', 'hora_fin' => '11:00', 'tipo' => 'particular',
         'modalidad_solicitante' => 'manual', 'responsable_nombre' => 'Vecino de reserva', 'responsable_rut' => '11111111-1',
         'responsable_direccion' => 'Calle 123', 'responsable_telefono' => '912345678',
-    ])->assertSessionHasNoErrors()->assertRedirect(route('reservas.index'));
+    ];
+    $this->post(route('reservas.store'), $datos)->assertSessionHasNoErrors()->assertRedirect(route('reservas.index'));
     $this->assertDatabaseCount('reservas', 1);
-    $this->post(route('reservas.store'), [
-        'fecha' => $fecha->toDateString(), 'hora_inicio' => '10:00', 'hora_fin' => '11:00', 'tipo' => 'actividad',
-    ])->assertSessionHasErrors('arriendo');
+    $this->post(route('reservas.store'), $datos)->assertSessionHasErrors('arriendo');
     $this->assertDatabaseCount('reservas', 1);
 })->with(['presidente', 'secretario']);
 
@@ -183,7 +182,7 @@ test('inventario finanzas y atención reúnen sus apartados mediante pestañas',
         $this->get(route($ruta))->assertOk()->assertSee(route('ingresos.index'))->assertSee(route('egresos.index'))
             ->assertSee(route('finanzas.arriendos.index'))->assertSee('Garantías');
     }
-    $this->get(route('atencion.index'))->assertOk()->assertSee('Horarios de atención')->assertDontSee('Agenda de firmas');
+    $this->get(route('atencion.index'))->assertOk()->assertSee('Horarios de atención')->assertSee(route('agenda.index'));
     $this->get(route('grupos.index'))->assertOk()->assertSee('Socios y agrupaciones')->assertSee(route('socios.index'));
     $this->get(route('proyectos.index'))->assertOk()->assertSee('Noticias')->assertSee(route('noticias.gestion'));
     $this->get(route('reservas.index'))->assertOk()->assertSee(route('calendario.index'))->assertSee('Consultar calendario');

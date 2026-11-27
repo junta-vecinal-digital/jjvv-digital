@@ -85,21 +85,21 @@ En esta especificación, *dirigente* designa a quien ejerce la presidencia, la s
 
 ### 4.1. Inscripción y padrón de socios
 
-- **RFS-01** (RFU-01) El sistema debe vincular la solicitud con la cuenta del solicitante, validar su identificación y antecedentes, e impedir una segunda ficha para la misma identidad.
+- **RFS-01** (RFU-01) El sistema debe vincular la solicitud con la cuenta del solicitante, validar sus antecedentes y evitar fichas con el mismo RUT normalizado. La normalización elimina puntos y espacios, convierte la K a mayúscula y conserva los ceros iniciales.
 - **RFS-02** (RFU-02) El sistema debe registrar el motivo del rechazo, mostrarlo al solicitante y dejar la inscripción aprobada pendiente de firma. Debe impedir que un dirigente resuelva su propia ficha.
 - **RFS-03** (RFU-03) El sistema debe asignar cada cupo a una sola cita, conservar el historial de cambios y registrar las cancelaciones e inasistencias. La confirmación de la firma debe activar la ficha y cerrar la cita pendiente, si existe.
-- **RFS-04** (RFU-04) El sistema debe distinguir las fichas pendientes de firma, activas e inactivas, registrar la fecha de ingreso y conservar el motivo y la fecha de baja. La baja de un dirigente requiere intervención del administrador y conserva el rol de su cuenta.
+- **RFS-04** (RFU-04) El sistema debe distinguir las fichas pendientes de firma, activas e inactivas, registrar la fecha de ingreso y guardar el motivo y la fecha de baja. Al reactivar la ficha, los datos de la baja se conservan en la auditoría. La baja de un dirigente requiere intervención del administrador y conserva el rol de su cuenta.
 
 ### 4.2. Certificados
 
-- **RFS-05** (RFU-05) El sistema debe identificar al solicitante y el destinatario del certificado, registrar los antecedentes de la solicitud y asociar la constancia de pago que corresponda al canal de atención.
+- **RFS-05** (RFU-05) El sistema debe registrar el titular, el destinatario y la constancia de pago según el canal. En línea, el socio puede indicar un nombre, RUT y dirección distintos de los de su ficha. La solicitud queda vinculada a su cuenta.
 - **RFS-06** (RFU-06) El sistema debe exigir la verificación del pago antes de emitir el certificado de residencia, asignar un folio al documento emitido y registrar el motivo de rechazo o anulación.
-- **RFS-07** (RFU-07) El sistema debe emitir el certificado de socio a partir de una ficha activa, generar el documento en PDF y limitar la descarga personal a los documentos habilitados del titular. Debe registrar las descargas y retiros de certificados de residencia.
+- **RFS-07** (RFU-07) El sistema debe exigir ficha activa y una única cuenta de presidente para la emisión en línea del certificado de socio, generar el documento en PDF y limitar la descarga personal a los documentos habilitados del titular. Debe registrar las descargas y retiros de certificados de residencia.
 - **RFS-08** (RFU-08) La consulta pública debe mostrar el estado del certificado, enmascarar la identificación del titular y mantener privadas las solicitudes pendientes o rechazadas.
 
 ### 4.3. Agrupaciones y representantes
 
-- **RFS-09** (RFU-09) El sistema debe asociar a la agrupación con su representante vigente y admitir tanto personas registradas como representantes ingresados en ventanilla sin cuenta ni ficha de socio.
+- **RFS-09** (RFU-09) El sistema debe admitir agrupaciones con o sin representante. La representación se considera vigente mientras haya un nombre registrado, sea de una persona vinculada al sistema o de un representante de ventanilla sin cuenta ni ficha.
 
 ### 4.4. Calendario y reservas de sede
 
@@ -124,18 +124,18 @@ En esta especificación, *dirigente* designa a quien ejerce la presidencia, la s
 
 ### 4.8. Proyectos
 
-- **RFS-19** (RFU-19) El sistema debe registrar el organismo, la fecha y el estado de la postulación, distinguir al dirigente que postuló del usuario que ingresó el registro y conservar la identidad consignada al postular.
+- **RFS-19** (RFU-19) El sistema debe registrar el organismo, la fecha y el estado de la postulación, distinguir al registrador del dirigente que postuló y guardar el nombre de este último. El presidente puede corregir el postulador al editar el proyecto.
 
 ### 4.9. Reportes
 
-- **RFS-20** (RFU-20) El sistema debe aplicar los filtros de período y agrupación tanto a la consulta como al PDF, distinguir los saldos inicial y final y presentar las garantías en custodia por separado del saldo de caja.
+- **RFS-20** (RFU-20) El sistema debe aplicar los filtros de período y agrupación tanto a la consulta como al PDF, distinguir los saldos inicial y final y presentar las garantías en custodia por separado del saldo de caja. El reporte de insumos incluye las solicitudes creadas en el período y excluye los préstamos históricos sin solicitud.
 - **RFS-21** (RFU-21) El sistema debe permitir la búsqueda por nombre o identificación, exportar el padrón filtrado en PDF o planilla sin datos de contacto y mostrar el resumen de agrupaciones y representantes vigentes.
 
 ### 4.10. Cuentas, permisos, parámetros y auditoría
 
 - **RFS-22** (RFU-22) El sistema debe asignar el rol de vecino en el registro público, exigir autenticación para las operaciones personales y conservar la ficha y el historial al eliminar la cuenta.
 - **RFS-23** (RFU-23) El sistema debe comprobar el rol para las operaciones de gestión y la ficha activa para los trámites personales de socio. Debe impedir que el administrador cambie su propio rol y que los dirigentes o el administrador eliminen su propia cuenta.
-- **RFS-24** (RFU-24) El sistema debe validar los horarios y bloques de sede, los plazos operativos y las tarifas de insumos por unidad y tramo de cantidad. Las actualizaciones de tarifas deben conservar los importes de préstamos ya registrados.
+- **RFS-24** (RFU-24) El sistema debe exigir que el cierre de la sede sea posterior a la apertura y admitir bloques de 30 o 60 minutos. Solo se ofrecen los bloques completos que caben en la franja. El sistema debe validar los plazos operativos y las tarifas de insumos por unidad y tramo de cantidad. Las actualizaciones de tarifas deben conservar los importes de préstamos ya registrados.
 - **RFS-25** (RFU-25) El sistema debe conservar la fecha, autoría disponible y cambios de las operaciones auditadas de socios, certificados, cuentas y finanzas, y ofrecer acceso de solo lectura al historial de auditoría.
 
 ### 4.11. Información comunitaria y acceso público

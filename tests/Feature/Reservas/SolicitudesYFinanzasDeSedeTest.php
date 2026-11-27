@@ -85,7 +85,7 @@ function registrarBloque3b($caso, Reserva $reserva): void
     if ($reserva->ingresos()->exists() && ! $reserva->ingresos()->vigentes()->exists()) {
         $caso->post(route('finanzas.arriendos.reingresar', $reserva))->assertSessionHasNoErrors();
     }
-    $caso->assertDatabaseHas('ingresos', ['reserva_id' => $reserva->id, 'anulado_en' => null]);
+    expect($reserva->ingresos()->vigentes()->exists())->toBeTrue();
 }
 
 test('el socio solicita sin suplantar al responsable ni definir el aporte o la garantía', function () {
@@ -170,7 +170,7 @@ test('el titular adjunta el archivo tras aprobación y no puede reemplazarlo', f
     $this->post(route('arriendos.comprobante.store', $reserva), [
         'numero_transaccion' => 'OTRA', 'comprobante' => UploadedFile::fake()->create('otro.pdf', 10, 'application/pdf'),
     ])->assertSessionHasErrors('arriendo');
-    expect($reserva->fresh()->numero_transaccion)->toBe(str_repeat('A', 50))->and($reserva->comprobante_arriendo_path)->toBe($path);
+    expect($reserva->refresh()->numero_transaccion)->toBe(str_repeat('A', 50))->and($reserva->comprobante_arriendo_path)->toBe($path);
     Storage::disk('local')->assertExists($path);
     expect(Storage::disk('local')->allFiles())->toHaveCount(1);
 });
