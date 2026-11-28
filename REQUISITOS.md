@@ -85,14 +85,14 @@ En esta especificación, *dirigente* designa a quien ejerce la presidencia, la s
 
 ### 4.1. Inscripción y padrón de socios
 
-- **RFS-01** (RFU-01) El sistema debe vincular la solicitud con la cuenta del solicitante, validar sus antecedentes y evitar fichas con el mismo RUT normalizado. La normalización elimina puntos y espacios, convierte la K a mayúscula y conserva los ceros iniciales.
+- **RFS-01** (RFU-01) El sistema debe vincular la solicitud con la cuenta del solicitante, validar su RUT y antecedentes e impedir fichas con el mismo RUT normalizado. La normalización elimina puntos y espacios, convierte la K a mayúscula y conserva los ceros iniciales.
 - **RFS-02** (RFU-02) El sistema debe registrar el motivo del rechazo, mostrarlo al solicitante y dejar la inscripción aprobada pendiente de firma. Debe impedir que un dirigente resuelva su propia ficha.
 - **RFS-03** (RFU-03) El sistema debe asignar cada cupo a una sola cita, conservar el historial de cambios y registrar las cancelaciones e inasistencias. La confirmación de la firma debe activar la ficha y cerrar la cita pendiente, si existe.
 - **RFS-04** (RFU-04) El sistema debe distinguir las fichas pendientes de firma, activas e inactivas, registrar la fecha de ingreso y guardar el motivo y la fecha de baja. Al reactivar la ficha, los datos de la baja se conservan en la auditoría. La baja de un dirigente requiere intervención del administrador y conserva el rol de su cuenta.
 
 ### 4.2. Certificados
 
-- **RFS-05** (RFU-05) El sistema debe registrar el titular, el destinatario y la constancia de pago según el canal. En línea, el socio puede indicar un nombre, RUT y dirección distintos de los de su ficha. La solicitud queda vinculada a su cuenta.
+- **RFS-05** (RFU-05) El sistema debe registrar el titular, el destinatario y la constancia de pago según el canal. En la solicitud de residencia en línea, el socio puede indicar datos de identidad y domicilio distintos de su ficha. La solicitud queda vinculada a su cuenta.
 - **RFS-06** (RFU-06) El sistema debe exigir la verificación del pago antes de emitir el certificado de residencia, asignar un folio al documento emitido y registrar el motivo de rechazo o anulación.
 - **RFS-07** (RFU-07) El sistema debe exigir ficha activa y una única cuenta de presidente para la emisión en línea del certificado de socio, generar el documento en PDF y limitar la descarga personal a los documentos habilitados del titular. Debe registrar las descargas y retiros de certificados de residencia.
 - **RFS-08** (RFU-08) La consulta pública debe mostrar el estado del certificado, enmascarar la identificación del titular y mantener privadas las solicitudes pendientes o rechazadas.
