@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="header"><x-page-heading title="Certificados" description="Consulta tus certificados y realiza trámites con los datos de tu ficha activa.">@unless(request('crear'))<a class="ui-button ui-button-primary" href="{{ route('certificados.index',['crear'=>1]) }}">Obtener certificado</a>@endunless</x-page-heading></x-slot>
+    <x-slot name="header"><x-page-heading title="Certificados" description="Solicita un certificado, revisa su estado o descarga tus documentos." /></x-slot>
 
     @php
         if (old('tipo') === 'socio' && $errors->getBag('certificadoSocio')->any()) $errors->put('default', $errors->getBag('certificadoSocio'));
@@ -8,11 +8,13 @@
 
     <div class="py-6">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <x-profile-tabs />
-            <x-ficha-tabs />
+            @if($origen)
+                <x-profile-tabs />
+                <x-ficha-tabs />
+            @endif
             <nav class="ui-tabs" aria-label="Certificados personales">
-                <a href="{{ route('certificados.index', ['crear' => 1]) }}" @if(request('crear')) aria-current="page" @endif>Obtener certificado</a>
-                <a href="{{ route('certificados.index') }}" @unless(request('crear')) aria-current="page" @endunless>Solicitudes y documentos</a>
+                <a href="{{ route('certificados.index', $origen + ['crear' => 1]) }}" @if(request('crear')) aria-current="page" @endif>Obtener certificado</a>
+                <a href="{{ route('certificados.index', $origen) }}" @unless(request('crear')) aria-current="page" @endunless>Solicitudes y documentos</a>
             </nav>
 
             @if (session('status') === 'certificado-solicitado')
@@ -30,7 +32,7 @@
                 <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Nuevo certificado</h3>
 
                 <x-form-wizard :steps="['Datos', 'Destino', 'Transferencia']" :fields="[['tipo','nombre_solicitante','rut_solicitante','direccion'],['dirigido_a'],['numero_transaccion','comprobante']]">
-                    <form novalidate method="POST" action="{{ route('certificados.store') }}" enctype="multipart/form-data" class="mt-6 space-y-6" x-data="{ tipo: @js(old('tipo','socio')), nombre: @js(old('nombre_solicitante',$socio->nombre_completo)), rut: @js(old('rut_solicitante',$socio->rut)), direccion: @js(old('direccion',$socio->direccion)), original: @js(['nombre'=>$socio->nombre_completo,'rut'=>$socio->rut,'direccion'=>$socio->direccion]), aporte: @js(\App\Models\Certificado::MONTO_RESIDENCIA) }">
+                    <form novalidate method="POST" action="{{ route('certificados.store', $origen) }}" enctype="multipart/form-data" class="mt-6 space-y-6" x-data="{ tipo: @js(old('tipo','socio')), nombre: @js(old('nombre_solicitante',$socio->nombre_completo)), rut: @js(old('rut_solicitante',$socio->rut)), direccion: @js(old('direccion',$socio->direccion)), original: @js(['nombre'=>$socio->nombre_completo,'rut'=>$socio->rut,'direccion'=>$socio->direccion]), aporte: @js(\App\Models\Certificado::MONTO_RESIDENCIA) }">
                         @csrf
 
 
@@ -84,7 +86,7 @@
 
                         </fieldset></x-form-step>
 
-                        <x-wizard-actions :cancel="route('certificados.index')" submit-label="Confirmar solicitud" />
+                        <x-wizard-actions :cancel="route('certificados.index', $origen)" submit-label="Confirmar solicitud" />
                     </form>
                 </x-form-wizard>
             </div>

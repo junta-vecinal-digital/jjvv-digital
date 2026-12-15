@@ -13,11 +13,17 @@ use Illuminate\Validation\Rule;
 /** Vecino: solicita certificados y descarga los que ya fueron emitidos. */
 class CertificadoController extends Controller
 {
+    private function origen(Request $request): array
+    {
+        return $request->query('desde') === 'ficha' ? ['desde' => 'ficha'] : [];
+    }
+
     public function index(Request $request)
     {
         $usuario = $request->user();
 
         return view('certificados.index', [
+            'origen' => $this->origen($request),
             'socio' => $usuario->socio,
             'certificados' => Certificado::delUsuario($usuario)->with('descargas')->latest()->get(),
             'destinatarios' => Certificado::delUsuario($usuario)
@@ -66,7 +72,7 @@ class CertificadoController extends Controller
                 $certificado->emitir($presidentes->first());
             });
 
-            return redirect()->route('certificados.index')->with('status', 'certificado-socio-emitido');
+            return redirect()->route('certificados.index', $this->origen($request))->with('status', 'certificado-socio-emitido');
         } else {
             // El monto fijo se establece en el servidor para cada solicitud nueva.
             $request->merge(['rut_solicitante' => RutChileno::normalizar($request->rut_solicitante)]);
@@ -91,7 +97,7 @@ class CertificadoController extends Controller
 
         Certificado::create($datos + ['tipo' => $tipo, 'user_id' => $usuario->id]);
 
-        return redirect()->route('certificados.index')->with('status', 'certificado-solicitado');
+        return redirect()->route('certificados.index', $this->origen($request))->with('status', 'certificado-solicitado');
     }
 
     public function descargar(Request $request, Certificado $certificado)

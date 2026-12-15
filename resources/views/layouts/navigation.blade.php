@@ -19,6 +19,8 @@
                 <x-sidebar-link :href="route('agenda.index')" :active="request()->routeIs('agenda.*')">Agenda de firmas</x-sidebar-link>
                 <x-sidebar-link :href="route('socios.index')" :active="request()->routeIs('socios.*', 'grupos.*') && !request()->routeIs('socios.create')">Socios y agrupaciones @if($pendientesMenu['socios'])<x-pendiente-dot />@endif</x-sidebar-link>
                 <x-sidebar-link :href="route('admin.certificados.index')" :active="request()->routeIs('admin.certificados.*')">Certificados @if($pendientesMenu['certificados'])<x-pendiente-dot />@endif</x-sidebar-link>
+            @elseif($usuario->hasRole('vecino') && $socioActivo)
+                <x-sidebar-link :href="route('certificados.index')" :active="request()->routeIs('certificados.*')">Certificados</x-sidebar-link>
             @endif
             <x-sidebar-link :href="route($gestiona ? 'reservas.index' : 'arriendos.index')" :active="$enReservas">Reservas @if($pendientesMenu['arriendos'] || $pendientesMenu['insumos'] || $pendientesMenu['prestamos'])<x-pendiente-dot />@endif</x-sidebar-link>
             <x-sidebar-link :href="route('calendario.index')" :active="request()->routeIs('calendario.*')">Calendario</x-sidebar-link>
