@@ -4,80 +4,67 @@ Sistema web para la digitalización y centralización de la gestión administrat
 
 ## Instalación local de JJVV Digital
 
-### 1. Requisitos del entorno
+### 1. Herramientas necesarias.
 
-- PHP de línea de comandos, rama 8.4 a partir de 8.4.1 o rama 8.5, con la extensión pdo_mysql habilitada.
-- Composer 2 con composer-runtime-api compatible con ^2.2.2.
-- Node.js 22.12.0 o posterior. Para incluir el componente opcional Laravel Multiplex se requiere al menos Node.js 22.13.0.
-- npm compatible con el formato 3 de package-lock.json.
-- MySQL Server 8 en ejecución y una cuenta con permisos para crear la base de datos y el usuario de la aplicación.
+Se necesita PHP 8.4.1 o posterior dentro de la rama 8.4, MySQL, Composer 2 y Node.js 22.13 o posterior. Se necesita habilitar la extensión pdo_mysql en el php.ini de PHP.
 
-### 2. Base de datos y conexión
+Para encontrar php.ini, ejecutar en CMD:
 
-Ejecutar las siguientes sentencias en MySQL con una cuenta administrativa:
+```CMD
+php --ini
+```
 
-- CREATE DATABASE jjvv_digital CHARACTER SET utf8mb4;
+También se puede verificar si pdo_mysql está habilitado mediante:
 
-- CREATE USER 'jjvv_app'@'127.0.0.1' IDENTIFIED BY 'CONTRASENA_MYSQL';
+```CMD
+php -m | findstr /i pdo_mysql
+```
 
-- GRANT ALL PRIVILEGES ON jjvv_digital.* TO 'jjvv_app'@'127.0.0.1';
+Para habilitarlo, debe buscar la línea "extension=pdo_mysql" y borrar el punto y coma del principio.
 
-En PowerShell, desde la raíz del proyecto, crear el archivo de configuración local a partir de la plantilla.
+### 2. Base de datos
 
-- Copy-Item .env.example .env
+Ejecutar el servidor de MySQL y conectarse desde CMD como administrador. Dentro de MySQL, crear la base de datos, reemplazando password a elección:
 
-En .env, sustituir el bloque de conexión por los siguientes valores e introducir la misma contraseña que en MySQL.
+```CMD
+CREATE DATABASE jjvv_digital CHARACTER SET utf8mb4;
+CREATE USER 'jjvv_app'@'127.0.0.1' IDENTIFIED BY 'password';
+GRANT ALL PRIVILEGES ON jjvv_digital.* TO 'jjvv_app'@'127.0.0.1';
+EXIT;
+```
 
-- DB_CONNECTION=mysql
+### 3. Instalar dependencias y arrancar la aplicación.
 
-- DB_HOST=127.0.0.1
+Ejecutar en CMD desde la carpeta del proyecto:
 
-- DB_PORT=3306
+```CMD
+composer install
+php artisan key:generate
+php artisan migrate --seed
+npm ci
+npm run build
+```
 
-- DB_DATABASE=jjvv_digital
+Para iniciar el programa, ejecutar:
 
-- DB_USERNAME=jjvv_app
+```CMD
+php artisan serve
+```
 
-- DB_PASSWORD="CONTRASENA_MYSQL"
+- Para abrir la aplicación, se debe ingresar a http://127.0.0.1:8000 desde el navegador.
 
-### 3. Instalación y arranque
+- Las cuentas de presidente@jjvv.cl, admin@jjvv.cl y vecino@jjvv.cl, con contraseña password, ofrecen todas las funcionalidades del sistema.
 
-Instalar las dependencias fijadas en los archivos de bloqueo, generar la clave de la aplicación, aplicar las migraciones con los datos iniciales y compilar los recursos de la interfaz.
+#### Para obtener registros de prueba, ejecutar en una tercera ventana de CMD:
 
-- composer install
+```CMD
+php artisan db:seed --class=DemoSeeder
+```
 
-- php artisan key:generate
-
-- php artisan migrate --seed
-
-- npm.cmd ci
-
-- npm.cmd run build
-
-En el entorno local, la carga inicial crea las cuentas presidente@jjvv.cl, secretario@jjvv.cl, tesorero@jjvv.cl, admin@jjvv.cl y vecino@jjvv.cl, con la contraseña de demostración «password». Para incorporar también fichas de socios, reservas y movimientos financieros ficticios, ejecutar la carga opcional en el entorno local.
-
-- php artisan db:seed --class=DemoSeeder
-
-Iniciar el servidor de desarrollo de Laravel.
-
-- php artisan serve
-
-La aplicación queda disponible en la dirección indicada por el servidor, habitualmente http://127.0.0.1:8000.
 
 # Acerca del proyecto
 
-## Objetivos
-
-- Centralizar la información administrativa de la organización.
-- Facilitar la solicitud y revisión de inscripciones de socios.
-- Permitir la reserva de horas para realizar trámites presenciales.
-- Controlar el acceso a la información según el rol de cada usuario.
-- Mejorar la trazabilidad de los procesos administrativos.
-- Incorporar progresivamente herramientas de gestión financiera y documental.
-
 ## Tecnologías utilizadas
-
-Los requisitos de PHP, Composer, Node.js, npm y MySQL figuran en [Requisitos del entorno](#1-requisitos-del-entorno). Las versiones de los paquetes corresponden a [composer.lock](composer.lock) y [package-lock.json](package-lock.json).
 
 | Componente | Versión | Uso en el proyecto |
 | --- | --- | --- |
@@ -87,16 +74,6 @@ Los requisitos de PHP, Composer, Node.js, npm y MySQL figuran en [Requisitos del
 | Tailwind CSS | 4.3.3 | Estilos de la interfaz, con colores y navegación adaptados de TailAdmin. |
 | Alpine.js | 3.17.4 | Interacción en formularios y navegación. |
 | Pest | 5.3.1 | Pruebas automatizadas sobre PHPUnit 13.4.1. |
-
-## Arquitectura general
-
-El proyecto utiliza la arquitectura MVC (Modelo-Vista-Controlador) proporcionada por Laravel.
-
-- **Modelos:** representan las entidades y permiten interactuar con la base de datos.
-- **Vistas:** presentan la interfaz mediante plantillas Blade.
-- **Controladores:** procesan las solicitudes, validan los datos y coordinan las operaciones.
-- **Rutas:** definen los puntos de acceso a la aplicación y sus restricciones.
-- **Migraciones:** permiten crear y actualizar las tablas de la base de datos.
 
 ## Organización del repositorio
 

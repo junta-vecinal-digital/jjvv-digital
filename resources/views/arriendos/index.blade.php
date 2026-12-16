@@ -81,9 +81,6 @@
                             <p class="text-sm text-gray-500">Puedes adjuntarlo desde el detalle antes de verificar el pago y confirmar.</p>
                     </x-form-step>
                     @endif
-                    @unless($esDirigente)
-                        <p x-cloak x-show="paso === pasos.length - 1" class="ui-notice">Solicitud enviada. La directiva se contactará contigo.</p>
-                    @endunless
                     <x-wizard-actions :cancel="route($esDirigente ? 'reservas.index' : 'arriendos.index')" />
                 </form>
             </x-form-wizard>

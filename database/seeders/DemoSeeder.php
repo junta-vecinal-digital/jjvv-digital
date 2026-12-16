@@ -12,6 +12,18 @@ use RuntimeException;
 class DemoSeeder extends Seeder
 {
     private const ADJUNTO = 'demo/respaldo-academico.pdf';
+    private const INSUMOS = [
+        'Sillas' => ['cantidad' => 100, 'precio' => 250],
+        'Mesas' => ['cantidad' => 30, 'precio' => 750],
+        'Toldos' => ['cantidad' => 4, 'precio' => 5000],
+        'Vajilla' => ['cantidad' => 60, 'precio' => 100],
+        'Equipos de amplificación' => ['cantidad' => 2, 'precio' => 10000],
+        'Herramientas de jardinería' => ['cantidad' => 10, 'precio' => 500],
+        'Herramientas eléctricas' => ['cantidad' => 3, 'precio' => 3000],
+        'Sillas de ruedas' => ['cantidad' => 3, 'precio' => 0],
+        'Muletas' => ['cantidad' => 6, 'precio' => 0],
+        'Bastones' => ['cantidad' => 8, 'precio' => 0],
+    ];
     private array $usuarios = [];
     private array $socios = [];
     private array $grupos = [];
@@ -24,15 +36,22 @@ class DemoSeeder extends Seeder
         }
         DB::transaction(function () {
             DB::table('parametros')->where('clave', 'sede_hora_inicio')->lockForUpdate()->first();
-            if (User::where('email', 'ana.munoz@example.test')->exists()) {
-                $this->command?->info('La carga académica ya existe. Se conservan sus datos y cambios.');
-                return;
-            }
-            Storage::disk('local')->put(self::ADJUNTO, Pdf::loadHTML(
-                '<h1>Respaldo ficticio para proyecto académico</h1><p>No acredita identidad, residencia, pagos ni acuerdos reales.</p>'
-            )->output());
             $anterior = Auth::user();
             try {
+                Auth::setUser(User::where('role', 'admin')->firstOrFail());
+                $tiposSinPrecio = TipoInsumo::whereIn('nombre', array_keys(self::INSUMOS))
+                    ->whereNull('precio_unitario')->lockForUpdate()->get();
+                foreach ($tiposSinPrecio as $tipo) {
+                    $tipo->update(['precio_unitario' => self::INSUMOS[$tipo->nombre]['precio']]);
+                }
+
+                if (User::where('email', 'ana.munoz@example.test')->exists()) {
+                    $this->command?->info('La carga académica ya existe. Se conservan sus datos y cambios.');
+                    return;
+                }
+                Storage::disk('local')->put(self::ADJUNTO, Pdf::loadHTML(
+                    '<h1>Respaldo ficticio para proyecto académico</h1><p>No acredita identidad, residencia, pagos ni acuerdos reales.</p>'
+                )->output());
                 foreach (['presidente', 'secretario', 'tesorero'] as $rol) {
                     $this->usuarios[$rol] = User::where('role', $rol)->firstOrFail();
                 }
@@ -217,12 +236,10 @@ class DemoSeeder extends Seeder
     private function insumos(): void
     {
         $items = [];
-        foreach (['Sillas' => 100, 'Mesas' => 30, 'Toldos' => 4, 'Vajilla' => 60, 'Equipos de amplificación' => 2,
-            'Herramientas de jardinería' => 10, 'Herramientas eléctricas' => 3, 'Sillas de ruedas' => 3,
-            'Muletas' => 6, 'Bastones' => 8] as $nombre => $cantidad) {
+        foreach (self::INSUMOS as $nombre => $insumo) {
             $tipo = TipoInsumo::where('nombre', $nombre)->firstOrFail();
             $items[$nombre] = ItemInventario::create(['tipo_insumo_id' => $tipo->id, 'nombre' => $nombre,
-                'cantidad' => $cantidad, 'registrado_por' => $this->usuarios['secretario']->id]);
+                'cantidad' => $insumo['cantidad'], 'registrado_por' => $this->usuarios['secretario']->id]);
         }
         foreach (['pendiente', 'sin-comprobante', 'por-validar', 'aprobado', 'gratuito', 'solo-garantia', 'entregado', 'atrasado', 'devuelto', 'desgaste', 'danado', 'danado-total'] as $i => $caso) {
             $pendiente = $caso === 'pendiente';
